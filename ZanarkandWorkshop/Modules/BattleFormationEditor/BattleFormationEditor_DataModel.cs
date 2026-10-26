@@ -23,7 +23,10 @@ public sealed record BattleFormationFileItem(
 
 public sealed record EnemyOption(ushort Id, string Name)
 {
-    public string Display => Id == ushort.MaxValue ? "(Empty)" : Name;
+    public string Display => Id == ushort.MaxValue ? "(Empty)" :
+        (Id & 0xF000) == 0x1000
+            ? FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.MonsterLabel(Name, Id - 0x1000)
+            : FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.Label(Name, Id);
     public override string ToString() => Display;
 }
 
@@ -103,7 +106,7 @@ public partial class FormationPositionRow : ObservableObject
     public bool CanReset =>
         X != _loadedX || Y != _loadedY || Z != _loadedZ || W != _loadedW;
 
-    public FormationPositionRow(FormationPosition position)
+    public FormationPositionRow(FormationPosition position, FormationPosition? savedPosition = null)
     {
         Kind = position.Kind;
         Index = position.Index;
@@ -112,10 +115,11 @@ public partial class FormationPositionRow : ObservableObject
         Y = position.Y;
         Z = position.Z;
         W = position.W;
-        _loadedX = position.X;
-        _loadedY = position.Y;
-        _loadedZ = position.Z;
-        _loadedW = position.W;
+        FormationPosition baseline = savedPosition ?? position;
+        _loadedX = baseline.X;
+        _loadedY = baseline.Y;
+        _loadedZ = baseline.Z;
+        _loadedW = baseline.W;
     }
 
     partial void OnXChanged(float value) => OnPropertyChanged(nameof(CanReset));
@@ -144,13 +148,163 @@ public partial class FormationPositionRow : ObservableObject
         new(Kind, Index, FileOffset, X, Y, Z, W);
 }
 
+public partial class BattleCameraRow : ObservableObject
+{
+    public int Index { get; }
+    public string Label => $"Camera {Index + 1}";
+    public string Context { get; }
+    public string FullDisplayLabel => string.IsNullOrWhiteSpace(Context) ? Label : $"{Label} — {Context}";
+    public string DisplayLabel
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(Context)) return Label;
+            string[] parts = Context.Split(" — ", StringSplitOptions.RemoveEmptyEntries);
+            string context = parts[0] switch
+            {
+                "Command Selection" => "Commands",
+                "Normal Battle" => "Battle",
+                "Battle Entry" => "Entry",
+                "Player Victory" => "Victory",
+                "Player Defeat" => "Defeat",
+                "Party Swap" => "Swap",
+                "Camera Initialization" => "Setup",
+                "Camera Main" => "Main",
+                "Unknown Context" => "Unknown",
+                _ => parts[0]
+            };
+            var labels = new List<string> { (Index + 1).ToString() };
+            labels.AddRange(parts.Skip(1).Where(part => !part.StartsWith("Shot ", StringComparison.Ordinal)));
+            labels.Add(context);
+            labels.AddRange(parts.Skip(1).Where(part => part.StartsWith("Shot ", StringComparison.Ordinal)));
+            return string.Join(" · ", labels);
+        }
+    }
+    public bool IsPolar { get; }
+    public string PositionLabel => IsPolar ? "Orbit" : "Location";
+    public string FirstAxisLabel => IsPolar ? "Angle" : "X";
+    public string SecondAxisLabel => IsPolar ? "Elevation" : "Y";
+    public string ThirdAxisLabel => IsPolar ? "Distance" : "Z";
+    public int ReferenceCallOffset { get; }
+    public int CameraCallOffset { get; }
+    public ushort ReferenceXIndex { get; }
+    public ushort ReferenceYIndex { get; }
+    public ushort ReferenceZIndex { get; }
+    public ushort CameraXIndex { get; }
+    public ushort CameraYIndex { get; }
+    public ushort CameraZIndex { get; }
+    public bool HasRoll => RollIndex.HasValue;
+    public bool HasScreenDepth => ScreenDepthIndex.HasValue;
+    public ushort? RollIndex { get; }
+    public ushort? ScreenDepthIndex { get; }
+    private float referenceX, referenceY, referenceZ;
+    private float cameraX, cameraY, cameraZ;
+    private float roll, screenDepth;
+
+    // Check a proposed record before changing the bound value. Rejected text stays
+    // in NumericUpDown; it must never become part of the formation or its history.
+    internal Action<BattleCameraPreset>? ValidateChange { get; set; }
+    public float ReferenceX
+    {
+        get => referenceX;
+        set
+        {
+            ValidateChange?.Invoke(ToRecord() with { ReferenceX = value });
+            SetProperty(ref referenceX, value);
+        }
+    }
+    public float ReferenceY
+    {
+        get => referenceY;
+        set
+        {
+            ValidateChange?.Invoke(ToRecord() with { ReferenceY = value });
+            SetProperty(ref referenceY, value);
+        }
+    }
+    public float ReferenceZ
+    {
+        get => referenceZ;
+        set
+        {
+            ValidateChange?.Invoke(ToRecord() with { ReferenceZ = value });
+            SetProperty(ref referenceZ, value);
+        }
+    }
+    public float CameraX
+    {
+        get => cameraX;
+        set
+        {
+            ValidateChange?.Invoke(ToRecord() with { CameraX = value });
+            SetProperty(ref cameraX, value);
+        }
+    }
+    public float CameraY
+    {
+        get => cameraY;
+        set
+        {
+            ValidateChange?.Invoke(ToRecord() with { CameraY = value });
+            SetProperty(ref cameraY, value);
+        }
+    }
+    public float CameraZ
+    {
+        get => cameraZ;
+        set
+        {
+            ValidateChange?.Invoke(ToRecord() with { CameraZ = value });
+            SetProperty(ref cameraZ, value);
+        }
+    }
+    public float Roll
+    {
+        get => roll;
+        set
+        {
+            ValidateChange?.Invoke(ToRecord() with { Roll = value });
+            SetProperty(ref roll, value);
+        }
+    }
+    public float ScreenDepth
+    {
+        get => screenDepth;
+        set
+        {
+            ValidateChange?.Invoke(ToRecord() with { ScreenDepth = value });
+            SetProperty(ref screenDepth, value);
+        }
+    }
+
+    public BattleCameraRow(BattleCameraPreset preset)
+    {
+        Index = preset.Index; Context = preset.Context; IsPolar = preset.IsPolar;
+        ReferenceCallOffset = preset.ReferenceCallOffset;
+        CameraCallOffset = preset.CameraCallOffset;
+        ReferenceXIndex = preset.ReferenceXIndex; ReferenceYIndex = preset.ReferenceYIndex;
+        ReferenceZIndex = preset.ReferenceZIndex; CameraXIndex = preset.CameraXIndex;
+        CameraYIndex = preset.CameraYIndex; CameraZIndex = preset.CameraZIndex;
+        RollIndex = preset.RollIndex; ScreenDepthIndex = preset.ScreenDepthIndex;
+        ReferenceX = preset.ReferenceX; ReferenceY = preset.ReferenceY; ReferenceZ = preset.ReferenceZ;
+        CameraX = preset.CameraX; CameraY = preset.CameraY; CameraZ = preset.CameraZ;
+        Roll = preset.Roll; ScreenDepth = preset.ScreenDepth;
+    }
+
+    public BattleCameraPreset ToRecord() => new BattleCameraPreset(Index, ReferenceCallOffset, CameraCallOffset,
+        ReferenceXIndex, ReferenceYIndex, ReferenceZIndex, CameraXIndex, CameraYIndex, CameraZIndex,
+        RollIndex, ScreenDepthIndex, ReferenceX, ReferenceY, ReferenceZ,
+        CameraX, CameraY, CameraZ, Roll, ScreenDepth) { Context = Context, IsPolar = IsPolar };
+}
+
 public partial class BattleFormationEditor_DataModel : ObservableObject
 {
     private sealed record HistorySnapshot(
         byte[] Bytes,
         FormationPositionKind? SelectedKind,
         int SelectedIndex,
-        string Description = "Battle Formation change");
+        string Description = "Battle Formation change",
+        int? SelectedCameraIndex = null);
 
     private static readonly IReadOnlyDictionary<string, string> RegionByBattlePrefix =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -169,6 +323,7 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
         };
 
     private BattleFormationFile? _loaded;
+    private BattleFormationFile? _workingFormation;
     private bool _isLoading;
     private int _lastActiveEnemyCount;
     private ushort[] _lastEnemyIds = Enumerable.Repeat(ushort.MaxValue, 8).ToArray();
@@ -178,6 +333,7 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
     private byte[] _historyState = Array.Empty<byte>();
     private readonly Stack<HistorySnapshot> _undoHistory = new();
     private HistorySnapshot? _positionDragStartState;
+    private HistorySnapshot? _cameraDragStartState;
     private readonly Stack<HistorySnapshot> _redoHistory = new();
     private bool _restoringHistory;
     private bool _syncingCoordinateEditors;
@@ -189,6 +345,7 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
     public ObservableCollection<EnemySlotRow> EnemySlots { get; } = new();
     public ObservableCollection<FormationPositionRow> Positions { get; } = new();
     public ObservableCollection<FormationPositionRow> GridPositions { get; } = new();
+    public ObservableCollection<BattleCameraRow> Cameras { get; } = new();
     public IReadOnlyList<EnemyOption> EnemyOptions { get; }
 
     [ObservableProperty] private string filterText = "";
@@ -197,10 +354,19 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasSelectedPosition))]
     [NotifyPropertyChangedFor(nameof(CanResetSelectedPosition))]
     private FormationPositionRow? selectedPosition;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedCamera))]
+    [NotifyPropertyChangedFor(nameof(CameraPreview))]
+    private BattleCameraRow? selectedCamera;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanUndoAll))]
+    private string cameraError = "";
     [ObservableProperty] private string status = "Select a battle file.";
+    [ObservableProperty] private string historyStatus = "";
     [ObservableProperty] private string structureSummary = "";
     [ObservableProperty] private bool hasLoadedFile;
     [ObservableProperty] private bool isDirty;
+    [ObservableProperty] private bool voiceLinesEnabled;
     [ObservableProperty] private BattlefieldHeightMap? battlefield;
     [ObservableProperty] private string battlefieldStatus = "No battlefield surface loaded.";
     [ObservableProperty] private bool showBattlefieldNote;
@@ -209,10 +375,45 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
     public int ActiveEnemyCount => EnemySlots.Count(slot =>
         slot.SelectedEnemy is { Id: not ushort.MaxValue });
     public bool HasSelectedPosition => SelectedPosition is not null;
+    public bool HasSelectedCamera => SelectedCamera is not null;
+    public BattleCameraPreset? CameraPreview => SelectedCamera?.ToRecord();
+    public bool HasFormationTables => _loaded is { PositionHeaderOffset: > 0 };
     public bool CanResetSelectedPosition => SelectedPosition?.CanReset == true;
+    public bool CanResetSelectedCamera
+    {
+        get
+        {
+            BattleCameraPreset? saved = _loaded?.CameraPresets.FirstOrDefault(camera => camera.Index == SelectedCamera?.Index);
+            if (saved is null || SelectedCamera is null) return false;
+            BattleCameraPreset current = SelectedCamera.ToRecord();
+            return current.CameraX != saved.CameraX || current.CameraY != saved.CameraY || current.CameraZ != saved.CameraZ ||
+                current.ReferenceX != saved.ReferenceX || current.ReferenceY != saved.ReferenceY || current.ReferenceZ != saved.ReferenceZ ||
+                current.Roll != saved.Roll || current.ScreenDepth != saved.ScreenDepth;
+        }
+    }
+
+    public void ResetSelectedCamera()
+    {
+        if (!CanResetSelectedCamera || SelectedCamera is null || _loaded is null) return;
+        BattleCameraPreset saved = _loaded.CameraPresets.First(camera => camera.Index == SelectedCamera.Index);
+        BattleCameraPreset proposed = SelectedCamera.ToRecord() with
+        {
+            CameraX = saved.CameraX, CameraY = saved.CameraY, CameraZ = saved.CameraZ,
+            ReferenceX = saved.ReferenceX, ReferenceY = saved.ReferenceY, ReferenceZ = saved.ReferenceZ,
+            Roll = saved.Roll, ScreenDepth = saved.ScreenDepth
+        };
+        HistorySnapshot before = CaptureSnapshot() with { SelectedCameraIndex = SelectedCamera.Index };
+        byte[] output = BuildOutput(proposed);
+        BattleFormationFile parsed = BattleFormationParser.Read(output, SelectedFile!.FullPath);
+        _isLoading = true;
+        try { LoadExtras(parsed, preserveCameraSelection: true); }
+        finally { _isLoading = false; }
+        CommitAction(before, "Reset the selected battle camera.");
+    }
+
     public bool CanUndo => _undoHistory.Count > 0;
     public bool CanRedo => _redoHistory.Count > 0;
-    public bool CanUndoAll => IsDirty;
+    public bool CanUndoAll => IsDirty || CameraError.Length > 0;
     public decimal? EditorX
     {
         get => _editorX;
@@ -269,16 +470,16 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
                      .OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
         {
             BattleFormationFile parsed;
-            try { parsed = BattleFormationParser.Read(path); }
+            try { parsed = BattleFormationParser.Read(path, includeCameras: false); }
             catch { continue; }
             int activeMonsterCount = parsed.EnemyIds.Count(id => id != ushort.MaxValue);
             bool hasDisplayablePosition = parsed.Positions.Any(position =>
                 position.Kind is not FormationPositionKind.Monster and
                     not FormationPositionKind.MonsterSecondary ||
                 position.Index < activeMonsterCount);
-            if (parsed.MonsterCount is < 1 or > 8 ||
+            if (parsed.PositionHeaderOffset != 0 && (parsed.MonsterCount is < 1 or > 8 ||
                 activeMonsterCount == 0 ||
-                !hasDisplayablePosition)
+                !hasDisplayablePosition))
                 continue;
             string relative = Path.GetRelativePath(root, path);
             string technicalName = Path.GetFileNameWithoutExtension(path);
@@ -295,43 +496,59 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
             Load(SelectedFile);
     }
 
-    public byte[] BuildOutput()
+    public byte[] BuildOutput() => BuildOutput(null);
+
+    private byte[] BuildOutput(BattleCameraPreset? proposedCamera)
     {
         if (_loaded is null)
             throw new InvalidOperationException("No battle formation is loaded.");
 
-        ushort[] activeIds = EnemySlots
+        ushort[] ids = EnemySlots
             .Select(slot => slot.SelectedEnemy?.Id ?? ushort.MaxValue)
-            .Where(id => id != ushort.MaxValue)
             .ToArray();
-        if (activeIds.Length == 0)
+        if (HasFormationTables && ids.All(id => id == ushort.MaxValue))
             throw new InvalidDataException("At least one monster slot must be filled before saving.");
-        ushort[] ids = activeIds
-            .Concat(Enumerable.Repeat(ushort.MaxValue, 8 - activeIds.Length))
-            .ToArray();
-        return BattleFormationWriter.Write(
-            _loaded, ids, Positions.Select(position => position.ToRecord()).ToArray());
+        BattleFormationFile source = _workingFormation ?? _loaded;
+        byte[] formation = BattleFormationWriter.Write(
+            source, ids, Positions.Select(position => position.ToRecord()).ToArray());
+        return BattleFormationExtrasWriter.Apply(formation, source, VoiceLinesEnabled,
+            Cameras.Select(camera => proposedCamera is not null && camera.Index == proposedCamera.Index
+                ? proposedCamera : camera.ToRecord()).ToArray());
     }
 
+    private string? ReplaceWithBackup(string temporary, string target, string masterPath)
+    {
+        try { return FormationBackup_Service.Replace(temporary, target, masterPath); }
+        finally
+        {
+            if (File.Exists(temporary)) File.Delete(temporary);
+        }
+    }
     public void Save()
     {
+        if (CameraError.Length > 0)
+            throw new InvalidOperationException("Correct the rejected camera value or use Undo All before saving.");
         if (_loaded is null || SelectedFile is null)
             throw new InvalidOperationException("No battle formation is loaded.");
 
         byte[] output = BuildOutput();
         // Parse our own output before touching the project file.
         BattleFormationParser.Read(output, SelectedFile.FullPath);
+        if (!File.ReadAllBytes(SelectedFile.FullPath).SequenceEqual(_loaded.OriginalBytes))
+            throw new IOException("This battle file changed outside the editor. Reopen it before saving; your external edits have not been overwritten.");
 
         string temporary = SelectedFile.FullPath + ".zwtmp";
         File.WriteAllBytes(temporary, output);
-        File.Move(temporary, SelectedFile.FullPath, true);
-        Status = EditorSaveStatus.Success("Battle Formation");
+        string? backupWarning = ReplaceWithBackup(temporary, SelectedFile.FullPath, Project_Service.Instance.ProjectPath!);
+        Status = backupWarning ?? EditorSaveStatus.Success("Battle Formation");
         _loaded = BattleFormationParser.Read(output, SelectedFile.FullPath);
+        LoadExtras(_loaded, preserveCameraSelection: true);
         foreach (FormationPositionRow position in Positions)
             position.AcceptCurrentPosition();
         IsDirty = false;
         _historyState = output.ToArray();
         _undoHistory.Clear();
+        HistoryStatus = "";
         _redoHistory.Clear();
         NotifyHistoryState();
         OnPropertyChanged(nameof(CanResetSelectedPosition));
@@ -339,14 +556,18 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
 
     public void SaveToMaster(string masterPath)
     {
+        if (CameraError.Length > 0)
+            throw new InvalidOperationException("Correct the rejected camera value or use Undo All before saving.");
         if (_loaded is null || SelectedFile is null)
             throw new InvalidOperationException("No battle formation is loaded.");
         byte[] output = BuildOutput();
         string target = Path.Combine(masterPath, "jppc", "battle", "btl", SelectedFile.RelativePath);
+        FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(SelectedFile.FullPath, target, _loaded.OriginalBytes);
         _ = BattleFormationParser.Read(output, target);
         string temporary = target + ".zwtmp";
         File.WriteAllBytes(temporary, output);
-        File.Move(temporary, target, true);
+        string? backupWarning = ReplaceWithBackup(temporary, target, masterPath);
+        if (backupWarning != null) Status = backupWarning;
     }
 
     partial void OnFilterTextChanged(string value) => ApplyFilter();
@@ -414,6 +635,7 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
                 row.PropertyChanged += PositionChanged;
                 Positions.Add(row);
             }
+            LoadExtras(parsed);
             UpdateMonsterPositionNames();
             RefreshGridPositions();
             LoadBattlefield(file.Name);
@@ -426,11 +648,14 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
             StructureSummary =
                 $"Enemies: 8   Party: {parsed.PartyCount} + {parsed.PartyCount} secondary   " +
                 $"Aeons: {parsed.AeonCount}   Monsters: {parsed.MonsterCount} + {parsed.MonsterCount} secondary   " +
+                $"Cameras: {parsed.CameraPresets.Count}   Voice: {(parsed.VoiceLinesEnabled ? "On" : "Off")}   " +
                 $"Header: 0x{parsed.PositionHeaderOffset:X}";
             HasLoadedFile = true;
+            OnPropertyChanged(nameof(HasFormationTables));
             IsDirty = false;
             _historyState = parsed.OriginalBytes.ToArray();
             _undoHistory.Clear();
+        HistoryStatus = "";
             _redoHistory.Clear();
             NotifyHistoryState();
             Status = $"Loaded {file.RelativePath} ({parsed.OriginalBytes.Length:N0} bytes).";
@@ -439,14 +664,17 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
         catch (Exception ex)
         {
             _loaded = null;
+            _workingFormation = null;
             Positions.Clear();
             GridPositions.Clear();
+            Cameras.Clear();
             Battlefield = null;
             BattlefieldStatus = "No battlefield surface loaded.";
             ShowBattlefieldNote = false;
             BattlefieldNote = "";
             StructureSummary = "";
             HasLoadedFile = false;
+            OnPropertyChanged(nameof(HasFormationTables));
             IsDirty = false;
             Status = $"Could not parse {file.RelativePath}: {ex.Message}";
         }
@@ -543,6 +771,19 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
         HistorySnapshot before = CaptureSnapshot(_historyState);
         int activeCount = EnemySlots.Count(slot =>
             slot.SelectedEnemy is { Id: not ushort.MaxValue });
+        if (HasFormationTables && activeCount == 0 && sender is EnemySlotRow changedSlot)
+        {
+            _isLoading = true;
+            try
+            {
+                ushort previousId = _lastEnemyIds[changedSlot.SlotNumber - 1];
+                changedSlot.SelectedEnemy = EnemyOptions.FirstOrDefault(option => option.Id == previousId) ??
+                    new EnemyOption(previousId, "Unknown enemy");
+            }
+            finally { _isLoading = false; }
+            Status = "A battle must contain at least one monster. The final enemy was restored.";
+            return;
+        }
         if (activeCount != _lastActiveEnemyCount && _loaded is { CanResizeMonsterTables: false })
         {
             _isLoading = true;
@@ -589,10 +830,85 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
         RefreshDirtyState();
     }
 
+    partial void OnVoiceLinesEnabledChanged(bool value)
+    {
+        if (_isLoading || _restoringHistory || _loaded is null) return;
+        CommitAction(CaptureSnapshot(_historyState), $"Turned battle voices {(value ? "on" : "off")}.");
+    }
+
+    private void CameraChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_isLoading || _restoringHistory || _loaded is null) return;
+        CommitAction(CaptureSnapshot(_historyState) with { SelectedCameraIndex = SelectedCamera?.Index }, "Changed a battle camera preset.");
+        // A shared constant can affect several visible fields. Re-read the committed
+        // bytes so the preview and subsequent edits use the values actually saved.
+        BattleFormationFile parsed = BattleFormationParser.Read(_historyState, SelectedFile!.FullPath);
+        _isLoading = true;
+        try
+        {
+            _workingFormation = parsed;
+            for (int i = 0; i < Cameras.Count; i++)
+            {
+                BattleCameraRow row = Cameras[i];
+                BattleCameraPreset preset = parsed.CameraPresets[i];
+                row.ReferenceX = preset.ReferenceX;
+                row.ReferenceY = preset.ReferenceY;
+                row.ReferenceZ = preset.ReferenceZ;
+                row.CameraX = preset.CameraX;
+                row.CameraY = preset.CameraY;
+                row.CameraZ = preset.CameraZ;
+                row.Roll = preset.Roll;
+                row.ScreenDepth = preset.ScreenDepth;
+            }
+        }
+        finally { _isLoading = false; }
+        OnPropertyChanged(nameof(CameraPreview));
+        OnPropertyChanged(nameof(CanResetSelectedCamera));
+    }
+
+    private void ValidateCameraChange(BattleCameraPreset proposedCamera)
+    {
+        if (_isLoading || _restoringHistory || _loaded is null) return;
+        try
+        {
+            _ = BuildOutput(proposedCamera);
+            CameraError = "";
+        }
+        catch (InvalidDataException ex)
+        {
+            CameraError = ex.Message;
+            throw new InvalidDataException(CameraError, ex);
+        }
+    }
+
+    partial void OnSelectedCameraChanged(BattleCameraRow? value)
+    {
+        CameraError = "";
+        OnPropertyChanged(nameof(CanResetSelectedCamera));
+    }
+
+    private void LoadExtras(BattleFormationFile parsed, bool preserveCameraSelection = false)
+    {
+        _workingFormation = parsed;
+        int? selectedIndex = preserveCameraSelection ? SelectedCamera?.Index : null;
+        foreach (BattleCameraRow row in Cameras) row.PropertyChanged -= CameraChanged;
+        Cameras.Clear();
+        foreach (BattleCameraPreset preset in parsed.CameraPresets)
+        {
+            var row = new BattleCameraRow(preset) { ValidateChange = ValidateCameraChange };
+            row.PropertyChanged += CameraChanged;
+            Cameras.Add(row);
+        }
+        SelectedCamera = selectedIndex is int index
+            ? Cameras.FirstOrDefault(camera => camera.Index == index) ?? Cameras.FirstOrDefault()
+            : Cameras.FirstOrDefault();
+        VoiceLinesEnabled = parsed.VoiceLinesEnabled;
+    }
+
     private void RefreshDirtyState()
     {
         if (_isLoading || _loaded is null) return;
-        if (ActiveEnemyCount == 0)
+        if (HasFormationTables && ActiveEnemyCount == 0)
         {
             IsDirty = true;
             return;
@@ -600,6 +916,68 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
         byte[] current = BuildOutput();
         IsDirty = !current.SequenceEqual(_loaded.OriginalBytes);
         NotifyHistoryState();
+    }
+
+    public void BeginCameraDrag()
+    {
+        if (_loaded is null || SelectedCamera is null || _cameraDragStartState is not null)
+            return;
+        _cameraDragStartState = CaptureSnapshot() with { SelectedCameraIndex = SelectedCamera.Index };
+    }
+
+    public void PreviewCameraDrag(bool focus, float x, float z)
+    {
+        if (_cameraDragStartState is null || SelectedCamera is null)
+            return;
+        BattleCameraPreset camera = SelectedCamera.ToRecord();
+        if (focus)
+            camera = camera with { ReferenceX = x, ReferenceZ = z };
+        else if (!camera.IsPolar)
+            camera = camera with { CameraX = x, CameraZ = z };
+        else
+        {
+            // Move in the graph's X/Z plane while preserving the camera's height
+            // relative to its focus. Orbit fields must be converted back to angles.
+            double dx = x - camera.ReferenceX;
+            double dz = z - camera.ReferenceZ;
+            double height = camera.CameraZ * Math.Sin(camera.CameraY * Math.PI / 180);
+            double horizontal = Math.Sqrt(dx * dx + dz * dz);
+            camera = camera with
+            {
+                CameraX = horizontal == 0 ? camera.CameraX : (float)(Math.Atan2(dx, dz) * 180 / Math.PI),
+                CameraY = (float)(Math.Atan2(height, horizontal) * 180 / Math.PI),
+                CameraZ = (float)Math.Sqrt(horizontal * horizontal + height * height)
+            };
+        }
+        try
+        {
+            byte[] output = BuildOutput(camera);
+            BattleFormationFile parsed = BattleFormationParser.Read(output, SelectedFile!.FullPath);
+            _isLoading = true;
+            try { LoadExtras(parsed, preserveCameraSelection: true); }
+            finally { _isLoading = false; }
+            CameraError = "";
+        }
+        catch (InvalidDataException ex)
+        {
+            CameraError = ex.Message;
+        }
+    }
+
+    public void CompleteCameraDrag()
+    {
+        if (_cameraDragStartState is null) return;
+        HistorySnapshot before = _cameraDragStartState;
+        _cameraDragStartState = null;
+        CommitAction(before, "Moved a battle camera marker.");
+    }
+
+    public void CancelCameraDrag()
+    {
+        if (_cameraDragStartState is null) return;
+        HistorySnapshot before = _cameraDragStartState;
+        _cameraDragStartState = null;
+        RestoreHistory(before);
     }
 
     public void BeginPositionDrag(FormationPositionRow position)
@@ -645,29 +1023,53 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
     public void Undo()
     {
         if (_undoHistory.Count == 0) return;
-        HistorySnapshot snapshot = _undoHistory.Pop();
-        _redoHistory.Push(CaptureSnapshot() with { Description = snapshot.Description });
+        HistorySnapshot snapshot = _undoHistory.Peek();
+        // Keep the action's target when the user has browsed to another position.
+        HistorySnapshot current = CaptureSnapshot(_historyState) with
+        {
+            Description = snapshot.Description,
+            SelectedCameraIndex = snapshot.SelectedCameraIndex,
+            SelectedKind = snapshot.SelectedKind,
+            SelectedIndex = snapshot.SelectedIndex
+        };
         RestoreHistory(snapshot);
-        Status = $"Undid: {snapshot.Description}";
+        _undoHistory.Pop();
+        _redoHistory.Push(current);
+        NotifyHistoryState();
+        HistoryStatus = $"Undid: {snapshot.Description}";
     }
 
     public void Redo()
     {
         if (_redoHistory.Count == 0) return;
-        HistorySnapshot snapshot = _redoHistory.Pop();
-        _undoHistory.Push(CaptureSnapshot() with { Description = snapshot.Description });
+        HistorySnapshot snapshot = _redoHistory.Peek();
+        // Keep the action's target when the user has browsed to another position.
+        HistorySnapshot current = CaptureSnapshot(_historyState) with
+        {
+            Description = snapshot.Description,
+            SelectedCameraIndex = snapshot.SelectedCameraIndex,
+            SelectedKind = snapshot.SelectedKind,
+            SelectedIndex = snapshot.SelectedIndex
+        };
         RestoreHistory(snapshot);
-        Status = $"Redid: {snapshot.Description}";
+        _redoHistory.Pop();
+        _undoHistory.Push(current);
+        NotifyHistoryState();
+        HistoryStatus = $"Redid: {snapshot.Description}";
     }
 
     public void UndoAll()
     {
-        if (_loaded is null || !IsDirty) return;
+        if (_loaded is null || !CanUndoAll) return;
         int count = _undoHistory.Count;
         while (_undoHistory.Count > 0)
             Undo();
+        // A rejected first edit has no history entry, but Undo All still discards
+        // its draft text by refreshing the controls from the last valid state.
+        if (count == 0)
+            RestoreHistory(CaptureSnapshot(_historyState));
         NotifyHistoryState();
-        Status = $"Undid all: {count} Battle Formation change{(count == 1 ? "" : "s")} since the last save.";
+        HistoryStatus = $"Undid all: {count} Battle Formation change{(count == 1 ? "" : "s")} since the last save.";
     }
 
     private void RestoreHistory(HistorySnapshot snapshot)
@@ -689,10 +1091,15 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
             Positions.Clear();
             foreach (FormationPosition position in parsed.Positions)
             {
-                var row = new FormationPositionRow(position);
+                FormationPosition? savedPosition = _loaded.Positions.FirstOrDefault(saved =>
+                    saved.Kind == position.Kind && saved.Index == position.Index);
+                var row = new FormationPositionRow(position, savedPosition);
                 row.PropertyChanged += PositionChanged;
                 Positions.Add(row);
             }
+            LoadExtras(parsed, preserveCameraSelection: true);
+            if (snapshot.SelectedCameraIndex is int cameraIndex)
+                SelectedCamera = Cameras.FirstOrDefault(camera => camera.Index == cameraIndex);
             _lastActiveEnemyCount = EnemySlots.Count(slot =>
                 slot.SelectedEnemy is { Id: not ushort.MaxValue });
             _lastEnemyIds = EnemySlots.Select(slot =>
@@ -710,7 +1117,8 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
             _isLoading = false;
             _restoringHistory = false;
         }
-        _historyState = BuildOutput();
+        _historyState = snapshot.Bytes.ToArray();
+        CameraError = "";
         IsDirty = !_historyState.SequenceEqual(_loaded.OriginalBytes);
         OnPropertyChanged(nameof(ActiveEnemyCount));
         NotifyHistoryState();
@@ -723,7 +1131,7 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
 
     private void CommitAction(HistorySnapshot before, string message)
     {
-        if (_isLoading || _restoringHistory || _loaded is null || ActiveEnemyCount == 0)
+        if (_isLoading || _restoringHistory || _loaded is null || (HasFormationTables && ActiveEnemyCount == 0))
             return;
         byte[] after = BuildOutput();
         if (!before.Bytes.SequenceEqual(after))
@@ -908,7 +1316,7 @@ public partial class BattleFormationEditor_DataModel : ObservableObject
         {
             new(ushort.MaxValue, "(Empty)")
         };
-        options.AddRange(Monster_Dictionary.Instance
+        options.AddRange(FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.Monsters(Project_Service.Instance.ProjectPath)
             .OrderBy(pair => pair.Value, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(pair => pair.Key)
             .Select(pair => new EnemyOption(

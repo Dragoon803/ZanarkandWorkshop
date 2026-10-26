@@ -775,6 +775,9 @@ namespace FFXProjectEditor.FfxLib.Ability
 
         public static List<Ability_Command> ReadList(byte[] byteFile, bool hasExtraInfo)
         {
+            if (byteFile.Length < 20 || BitConverter.ToInt32(byteFile, 16) != 20 ||
+                BitConverter.ToUInt16(byteFile, 12) != (hasExtraInfo ? 0x60 : 0x5C))
+                throw new InvalidDataException("Unsupported command table layout. The file was not changed.");
             EntryListFile listFile = EntryListFile.Unpack(byteFile);
 
             List<Ability_Command> commandList = new();
@@ -843,8 +846,9 @@ namespace FFXProjectEditor.FfxLib.Ability
             }
         }
 
-        public static byte[] WriteList(List<Ability_Command> commandList, bool hasExtraInfo)
+        public static byte[] WriteList(List<Ability_Command> commandList, bool hasExtraInfo, byte[]? source = null)
         {
+            if (source is not null) return WritePreserving(commandList, hasExtraInfo, source);
             List<Ability_CommandStruct> commandStructList = new();
 
             // Text File
@@ -892,6 +896,51 @@ namespace FFXProjectEditor.FfxLib.Ability
             short entrySize = (short) (hasExtraInfo ? 0x60 : 0x5C);
 
             return EntryListFile.Pack(entrySize, (short)commandList.Count, listFile, textFile);
+        }
+
+        private static byte[] WritePreserving(List<Ability_Command> commands, bool extra, byte[] source)
+        {
+            var old = ReadList(source, extra);
+            int size = extra ? 0x60 : 0x5C;
+            if (commands.Count == 0 || commands.Count > 0x1000 || BitConverter.ToUInt16(source, 8) != 0)
+                throw new InvalidDataException("Unsupported command table range; no data was rewritten.");
+            int oldText = checked(20 + old.Count * size);
+            if (oldText > source.Length) throw new InvalidDataException("Command records exceed the file.");
+            using var pool = new MemoryStream();
+            pool.Write(source.AsSpan(oldText));
+            var records = new byte[checked(commands.Count * size)];
+            static byte[][] Scripts(Ability_Command c) => [c.NameScriptBytes, c.UnusedText1ScriptBytes, c.DescriptionScriptBytes, c.UnusedText2ScriptBytes];
+            for (int i = 0; i < commands.Count; i++)
+            {
+                byte[] current = commands[i].WriteSingle(extra);
+                byte[]? previous = i < old.Count ? old[i].WriteSingle(extra) : null;
+                if (previous is not null) Array.Copy(source, 20 + i * size, records, i * size, size);
+                for (int b = 0; b < size; b++)
+                {
+                    // Text offsets refer to the preserved pool, not WriteSingle's temporary pool.
+                    if (b < 16 && b % 4 < 2) continue;
+                    if (previous is null || current[b] != previous[b]) records[i * size + b] = current[b];
+                }
+                var scripts = Scripts(commands[i]);
+                var previousScripts = i < old.Count ? Scripts(old[i]) : null;
+                for (int p = 0; p < 4; p++)
+                {
+                    if (previousScripts is not null && scripts[p].SequenceEqual(previousScripts[p])) continue;
+                    if (pool.Length + scripts[p].Length + 1 > 65536)
+                        throw new InvalidDataException("Preserving existing command text would exceed the 16-bit text limit. No data was discarded.");
+                    ushort offset = checked((ushort)pool.Length);
+                    records[i * size + p * 4] = (byte)offset;
+                    records[i * size + p * 4 + 1] = (byte)(offset >> 8);
+                    pool.Write(scripts[p]); pool.WriteByte(0);
+                }
+            }
+            byte[] header = source[..20];
+            if (commands.Count != old.Count)
+            {
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(10, 2), checked((ushort)(commands.Count - 1)));
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(14, 2), unchecked((ushort)records.Length));
+            }
+            return header.Concat(records).Concat(pool.ToArray()).ToArray();
         }
     }
 }

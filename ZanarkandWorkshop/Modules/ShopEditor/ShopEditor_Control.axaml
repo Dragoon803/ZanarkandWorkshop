@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="using:FFXProjectEditor" x:Class="FFXProjectEditor.ShopEditor_Control">
+ <UserControl.Styles>
+  <Style Selector="Expander"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+  <Style Selector="ComboBox"><Setter Property="MaxDropDownHeight" Value="360"/></Style>
+ </UserControl.Styles>
+ <UserControl.Resources>
+  <DataTemplate x:Key="Option"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+  <DataTemplate x:Key="OfferChoice">
+   <ComboBox Width="300" HorizontalAlignment="Left" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=OneWay}"
+             ItemTemplate="{StaticResource Option}" GotFocus="Offer_Focused" DropDownOpened="Offer_Opened" DropDownClosed="Choice_Closed" KeyUp="Choice_KeyUp"/>
+  </DataTemplate>
+  <DataTemplate x:Key="Number"><local:Property_Template Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}" Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="10" BorderWidth="400" ValueBorderWidth="145" HorizontalAlignment="Left" Margin="0,3"/></DataTemplate>
+  <DataTemplate x:Key="Price"><local:Property_Template Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}" Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="10" BorderWidth="560" ValueBorderWidth="165" HorizontalAlignment="Left" Margin="0,3"/></DataTemplate>
+  <DataTemplate x:Key="Choice"><Grid ColumnDefinitions="110,*" Margin="0,4">
+   <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+   <ComboBox Grid.Column="1" Width="300" HorizontalAlignment="Left" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=OneWay}" ItemTemplate="{StaticResource Option}" DropDownOpened="Choice_Opened" DropDownClosed="Choice_Closed" KeyUp="Choice_KeyUp"/>
+  </Grid></DataTemplate>
+ </UserControl.Resources>
+ <Grid RowDefinitions="Auto,*,Auto">
+  <Border Padding="16,10" BorderBrush="#555555" BorderThickness="0,0,0,1">
+    <TextBlock Text="Shop Editor" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>
+  </Border>
+  <Grid Grid.Row="1" RowDefinitions="Auto,*">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="250" MinWidth="220" MaxWidth="300"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+     <ListBox Grid.RowSpan="2" x:Name="ShopList" ItemsSource="{Binding Shops}" SelectedItem="{Binding Selected, Mode=OneWay}" SelectionChanged="Shop_Changed">
+      <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" TextWrapping="Wrap" Margin="0,5" ToolTip.Tip="{Binding Label}"/></DataTemplate></ListBox.ItemTemplate>
+     </ListBox>
+     <GridSplitter Grid.Column="1" Grid.RowSpan="2" Width="6" Background="#444444" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" HorizontalAlignment="Stretch" ToolTip.Tip="Drag to resize the shop list"/>
+     <Border Grid.Column="2" Margin="12,8" Padding="16,10" Background="#A3212B" CornerRadius="4" IsVisible="{Binding HasLoadNotes}">
+      <TextBlock Text="{Binding LoadNotes}" Foreground="White" FontWeight="SemiBold" TextAlignment="Center" HorizontalAlignment="Stretch" TextWrapping="Wrap"/>
+     </Border>
+   <TabControl Grid.Column="2" Grid.Row="1" Margin="12,0,12,12" x:Name="EditorTabs" SelectedIndex="{Binding ActiveTab, Mode=TwoWay}">
+    <TabItem Header="Shops">
+     <Grid Margin="0,12,0,0" RowDefinitions="Auto,Auto,*" IsVisible="{Binding HasSelection}">
+      <TextBlock Text="{Binding Selected.Label}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock Grid.Row="1" Margin="0,12" Text="{Binding Selected.Note}" Classes="infoNote" TextWrapping="Wrap" ToolTip.Tip="Locations and availability are based on the supplied scripts. Edited scripts may behave differently."/>
+      <ScrollViewer Grid.Row="2" x:Name="ItemMerchandiseScroll" IsVisible="{Binding IsItemShop}" HorizontalScrollBarVisibility="Auto">
+       <StackPanel Spacing="12">
+       <Expander x:Name="MerchandiseExpander" Header="Merchandise" IsExpanded="True">
+        <ItemsControl x:Name="OfferSlots" Margin="12" MinWidth="840" HorizontalAlignment="Left" ItemsSource="{Binding Offers}" IsEnabled="{Binding CanChangeOffer}">
+         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+         <ItemsControl.ItemTemplate><DataTemplate>
+          <StackPanel Spacing="5" Margin="0,0,16,12">
+           <TextBlock Text="{Binding SlotLabel}"/>
+           <Grid ColumnDefinitions="300,12,Auto">
+            <ContentControl Content="{Binding Choice}" ContentTemplate="{StaticResource OfferChoice}" HorizontalContentAlignment="Left"/>
+            <TextBlock Grid.Column="2" Text="{Binding PurchasePrice}" ToolTip.Tip="{Binding PurchasePriceTip}" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="NoWrap"/>
+           </Grid>
+          </StackPanel>
+         </DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl>
+       </Expander>
+       </StackPanel>
+      </ScrollViewer>
+      <Grid Grid.Row="2" x:Name="EquipmentLayout" IsVisible="{Binding IsEquipmentShop}" ColumnDefinitions="220,16,*">
+       <Grid RowDefinitions="Auto,Auto,*">
+        <TextBlock Text="Merchandise" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,8">
+         <Button Content="Move Up" IsEnabled="{Binding CanMoveOfferUp}" Click="MoveOfferUp_Click" ToolTip.Tip="Move the selected merchandise one slot up."/>
+         <Button Content="Move Down" IsEnabled="{Binding CanMoveOfferDown}" Click="MoveOfferDown_Click" ToolTip.Tip="Move the selected merchandise one slot down."/>
+        </StackPanel>
+        <ListBox Grid.Row="2" x:Name="EquipmentOfferList" ItemsSource="{Binding Offers}" SelectedItem="{Binding SelectedOffer, Mode=TwoWay}">
+         <ListBox.ItemTemplate><DataTemplate>
+          <StackPanel Spacing="3" Margin="0,3">
+           <TextBlock Text="{Binding SlotLabel}" FontWeight="SemiBold"/>
+           <TextBlock Text="{Binding Choice.Selected.Label}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Choice.Selected.Label}"/>
+          </StackPanel>
+         </DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+       </Grid>
+       <ScrollViewer Grid.Column="2" x:Name="EquipmentDetailsScroll" HorizontalScrollBarVisibility="Auto">
+        <StackPanel MinWidth="410" Spacing="12">
+         <TextBlock x:Name="EditingSlotHeading" Text="{Binding EditingSlotLabel}" FontSize="18" FontWeight="SemiBold"/>
+         <StackPanel Spacing="12" HorizontalAlignment="Left">
+          <StackPanel Width="410" Spacing="8">
+           <TextBlock Text="Merchandise" FontWeight="SemiBold"/>
+           <ContentControl Content="{Binding Merchandise}" ContentTemplate="{StaticResource OfferChoice}" IsEnabled="{Binding CanChangeOffer}" HorizontalContentAlignment="Left"/>
+           <TextBlock Text="{Binding PurchasePrice}" ToolTip.Tip="{Binding PurchasePriceTip}" FontWeight="SemiBold"/>
+          </StackPanel>
+          <StackPanel Width="180" Spacing="8" HorizontalAlignment="Left" IsVisible="{Binding HasGear}">
+           <Image Source="{Binding PreviewAppearance.Thumbnail}" Width="180" Height="180" Stretch="Uniform"/>
+           <TextBlock Text="{Binding PreviewText}" TextWrapping="Wrap"/>
+          </StackPanel>
+         </StackPanel>
+       <StackPanel Spacing="12" IsVisible="{Binding HasGear}">
+        <TextBlock Text="{Binding SharedNote}" Classes="infoNote" TextWrapping="Wrap"/>
+         <StackPanel Spacing="6">
+          <ItemsControl ItemsSource="{Binding GearChoices}" ItemTemplate="{StaticResource Choice}"/>
+          <ItemsControl ItemsSource="{Binding GearProperties}" ItemTemplate="{StaticResource Number}"/>
+         </StackPanel>
+        <Expander Header="Auto Abilities" IsExpanded="True"><ItemsControl Margin="8" ItemsSource="{Binding Abilities}" ItemTemplate="{StaticResource Choice}"/></Expander>
+        <Expander Header="Flags"><ItemsControl Margin="8" ItemsSource="{Binding Flags}">
+         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+         <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding Value, Mode=TwoWay}" Margin="4"/></DataTemplate></ItemsControl.ItemTemplate>
+        </ItemsControl></Expander>
+        <Button Content="Restore Original Equipment" Click="RestoreEquipment_Click" HorizontalAlignment="Left"/>
+       </StackPanel>
+        </StackPanel>
+       </ScrollViewer>
+      </Grid>
+     </Grid>
+   </TabItem>
+   <TabItem Header="Prices">
+    <ScrollViewer x:Name="PriceScroll" Margin="0,12,0,0" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Spacing="14">
+      <Button x:Name="UpdatePricesButton" Content="Update Ability Prices" Click="UpdatePrices_Click" IsEnabled="{Binding HasAbilityPrices}" HorizontalAlignment="Left" ToolTip.Tip="Scan saved project auto abilities, add missing price entries and remove obsolete trailing entries. Existing prices are preserved; new entries use a stored value of 100. Save to apply."/>
+      <TextBlock Text="These base prices are shared across the game. Event pricing can change the amount charged. Auto ability values contribute to equipment prices; they are not a separate purchase price for each weapon or armor." Classes="infoNote" TextWrapping="Wrap"/>
+      <Expander x:Name="ItemPricesExpander" Header="Item Prices" IsExpanded="True" IsEnabled="{Binding HasItemPrices}"><StackPanel Margin="8" Spacing="8">
+       <Button Content="Restore Original Item Prices" Click="RestoreItemPrices_Click" HorizontalAlignment="Left"/>
+       <TextBlock Text="{Binding UnusedItemPricesNote}" IsVisible="{Binding HasUnusedItemPrices}" Classes="infoNote" TextWrapping="Wrap"/>
+       <ItemsControl x:Name="ItemPricesList" ItemsSource="{Binding ItemPriceRows}" ItemTemplate="{StaticResource Price}"/>
+      </StackPanel></Expander>
+      <Expander x:Name="AbilityPricesExpander" Header="Auto Ability Prices" IsEnabled="{Binding HasAbilityPrices}"><StackPanel Margin="8" Spacing="8">
+       <Button Content="Restore Original Auto Ability Prices" Click="RestoreAbilityPrices_Click" HorizontalAlignment="Left"/>
+       <ItemsControl x:Name="AbilityPricesList" ItemsSource="{Binding AbilityPriceRows}" ItemTemplate="{StaticResource Price}"/>
+      </StackPanel></Expander>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+  </TabControl>
+  </Grid>
+  <Border Classes="editorFooter" Grid.Row="2" MinHeight="50">
+   <Grid ColumnDefinitions="*,Auto" Margin="20,4">
+    <Grid ColumnDefinitions="Auto,*">
+     <TextBox Width="260" Watermark="{Binding SearchHint}" ToolTip.Tip="{Binding SearchTip}" Text="{Binding Filter, Mode=TwoWay}" Tag="EditorHistoryShortcuts" VerticalAlignment="Center" Margin="0,0,12,0"/>
+     <TextBlock Grid.Column="1" Text="{Binding Status}" ToolTip.Tip="{Binding Status}" Foreground="#DDDDDD" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+    </Grid>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+     <Button Content="Undo" IsEnabled="{Binding CanUndo}" Click="Undo_Click"/>
+     <Button Content="Redo" IsEnabled="{Binding CanRedo}" Click="Redo_Click"/>
+     <Button Content="Undo All" IsEnabled="{Binding IsDirty}" Click="UndoAll_Click"/>
+     <Button Content="Save" IsEnabled="{Binding IsDirty}" Click="Save_Click"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+ </Grid>
+</UserControl>

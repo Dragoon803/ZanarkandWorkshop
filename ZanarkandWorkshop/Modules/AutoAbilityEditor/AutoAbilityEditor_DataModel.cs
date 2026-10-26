@@ -20,19 +20,29 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
     private int _abilityCount;
     private byte[] _baselineAbility = Array.Empty<byte>();
     private byte[] _baselineRecipe = Array.Empty<byte>();
+    private byte[] _diskAbility = Array.Empty<byte>();
+    private byte[] _diskRecipe = Array.Empty<byte>();
     private byte[] _historyAbility = Array.Empty<byte>();
     private byte[] _historyRecipe = Array.Empty<byte>();
     private readonly Stack<HistorySnapshot> _undoHistory = new();
     private readonly Stack<HistorySnapshot> _redoHistory = new();
     private bool _restoringHistory;
+    private readonly Func<ushort?> _nativeMaximumProvider;
+    private ushort? _nativeMaximum;
+    public bool CanAddAbility => HasAbilityFile;
+    public bool CanCopyAbility => HasAbilityFile && SelectedAbility != null;
+    public bool CanRemoveAbility => HasAbilityFile && _nativeMaximum.HasValue &&
+        SelectedAbility != null && SelectedAbility == AllAbilities.LastOrDefault() &&
+        SelectedAbility.Id > _nativeMaximum.Value && AllAbilities.Count > 1;
+    public string RemoveAbilityHint => !_nativeMaximum.HasValue
+        ? "Configure verified Original Game Files to identify and protect native abilities."
+        : "Only the last added ability can be removed. Native abilities are reserved.";
 
     private sealed record HistorySnapshot(byte[] Ability, byte[] Recipe, ushort? SelectedId);
 
     public List<AutoAbilityEntry> AllAbilities { get; } = new();
     public ObservableCollection<AutoAbilityEntry> DisplayedAbilities { get; } = new();
-    public IReadOnlyList<RecipeItemOption> ItemOptions { get; } =
-        Item_Dictionary.Instance.OrderBy(pair => pair.Key)
-            .Select(pair => new RecipeItemOption((ushort)(0x2000 + pair.Key), pair.Value)).ToList();
+    public IReadOnlyList<RecipeItemOption> ItemOptions { get; private set; } = [];
 
     [ObservableProperty] private string filterText = "";
     [ObservableProperty] private AutoAbilityEntry? selectedAbility;
@@ -53,16 +63,47 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
         : "Recipe (kaizou.bin missing)";
     public int InitialTabIndex => HasAbilityFile ? 0 : 1;
 
-    public AutoAbilityEditor_DataModel()
+    public AutoAbilityEditor_DataModel() : this(ReadNativeMaximum) { }
+
+    internal AutoAbilityEditor_DataModel(Func<ushort?> nativeMaximumProvider)
     {
+        _nativeMaximumProvider = nativeMaximumProvider;
         Load();
     }
 
-    partial void OnSelectedAbilityChanged(AutoAbilityEntry? value) =>
+    partial void OnSelectedAbilityChanged(AutoAbilityEntry? value)
+    {
         OnPropertyChanged(nameof(HasSelectedAbility));
+        NotifyAbilityButtons();
+    }
+
+    private void NotifyAbilityButtons()
+    {
+        OnPropertyChanged(nameof(CanAddAbility));
+        OnPropertyChanged(nameof(CanCopyAbility));
+        OnPropertyChanged(nameof(CanRemoveAbility));
+        OnPropertyChanged(nameof(RemoveAbilityHint));
+    }
+
+    private static ushort? ReadNativeMaximum()
+    {
+        var verified = VanillaReference_Service.VerifyProjectFile(Project_Service.Instance.Path_KernelAutoAbilityUs);
+        if (verified.Trust != RecoveryFileTrust.Verified || verified.SourcePath == null) return null;
+        byte[] file = File.ReadAllBytes(verified.SourcePath);
+        if (!string.Equals(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file)),
+                verified.ActualSha256, StringComparison.OrdinalIgnoreCase)) return null;
+        var table = ReadAbilityTable(file, "verified original a_ability.bin");
+        return checked((ushort)(0x8000 + table.MinimumId + table.Count - 1));
+    }
 
     public void Load()
     {
+        _nativeMaximum = _nativeMaximumProvider();
+        ItemOptions = ProjectDropdownNames.Items(Project_Service.Instance.ProjectPath)
+            .OrderBy(pair => ProjectDropdownNames.SortGroup(pair.Value))
+            .ThenBy(pair => pair.Value, StringComparer.CurrentCultureIgnoreCase).ThenBy(pair => pair.Key)
+            .Select(pair => new RecipeItemOption((ushort)(0x2000 + pair.Key), pair.Value)).ToArray();
+        OnPropertyChanged(nameof(ItemOptions));
         string abilityPath = Project_Service.Instance.Path_KernelAutoAbilityUs;
         string recipePath = Project_Service.Instance.Path_KernelCustomization;
         HasAbilityFile = File.Exists(abilityPath);
@@ -75,24 +116,26 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
 
         byte[] abilityBytes = HasAbilityFile ? File.ReadAllBytes(abilityPath) : Array.Empty<byte>();
         byte[] recipeBytes = HasRecipeFile ? File.ReadAllBytes(recipePath) : Array.Empty<byte>();
+        _diskAbility = abilityBytes.ToArray();
+        _diskRecipe = recipeBytes.ToArray();
         LoadFromBytes(abilityBytes, recipeBytes, true, null);
     }
 
     private void LoadFromBytes(byte[] abilityBytes, byte[] recipeBytes, bool resetBaseline,
         ushort? selectedAbilityId)
     {
-        var recipes = new Dictionary<ushort, RecipeRecord>();
+        var recipes = new Dictionary<ushort, List<RecipeRecord>>();
         if (HasRecipeFile)
         {
             _recipeFile = recipeBytes.ToArray();
-            if (_recipeFile.Length < 0x14 + 125 * 8)
-                throw new InvalidDataException("kaizou.bin does not contain 125 complete recipe records.");
-            for (int i = 0; i < 125; i++)
+            var table = ReadRecipeTable(_recipeFile);
+            for (int i = 0; i < table.Count; i++)
             {
-                int offset = 0x14 + i * 8;
+                int offset = table.Start + i * 8;
                 ushort abilityId = BitConverter.ToUInt16(_recipeFile, offset + 2);
                 var recipe = new RecipeRecord(_recipeFile, offset, ItemOptions);
-                recipes[abilityId] = recipe;
+                if (!recipes.TryGetValue(abilityId, out var matches)) recipes[abilityId] = matches = new();
+                matches.Add(recipe);
             }
         }
         else
@@ -120,8 +163,8 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
                 ushort dictionaryIndex = (ushort)(minimumId + i);
                 string name = AutoAbility_Dictionary.Instance.TryGetValue(dictionaryIndex, out string? known)
                     ? known : $"Auto Ability 0x{id:X4}";
-                recipes.TryGetValue(id, out RecipeRecord? recipe);
-                if (recipe != null) matchedRecipeCount++;
+                recipes.TryGetValue(id, out List<RecipeRecord>? recipe);
+                if (recipe != null) matchedRecipeCount += recipe.Count;
                 int recordOffset = _abilityStart + i * recordSize;
                 byte[][] textScripts = ReadTextScripts(_abilityFile, recordOffset,
                     _abilityStart + count * recordSize);
@@ -136,7 +179,7 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
             _abilityFile = Array.Empty<byte>();
             _abilityStart = 0;
             _abilityCount = 0;
-            foreach ((ushort id, RecipeRecord recipe) in recipes.OrderBy(pair => pair.Key))
+            foreach ((ushort id, List<RecipeRecord> recipe) in recipes.OrderBy(pair => pair.Key))
             {
                 ushort dictionaryIndex = (ushort)(id & 0x0FFF);
                 string name = AutoAbility_Dictionary.Instance.TryGetValue(dictionaryIndex, out string? known)
@@ -146,9 +189,6 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
                     Enumerable.Range(0, 8).Select(_ => Array.Empty<byte>()).ToArray()));
             }
         }
-        if (HasAbilityFile && HasRecipeFile && recipes.Count > 0 && matchedRecipeCount == 0)
-            throw new InvalidDataException(
-                "No kaizou.bin recipes matched the auto-ability IDs in a_ability.bin.");
         ApplyFilter();
         if (selectedAbilityId.HasValue)
             SelectedAbility = DisplayedAbilities.FirstOrDefault(entry => entry.Id == selectedAbilityId.Value);
@@ -156,7 +196,7 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
             ? $"Loaded {AllAbilities.Count} auto abilities; matched {matchedRecipeCount} customization recipes."
             : HasAbilityFile
                 ? $"Loaded {AllAbilities.Count} auto abilities. Recipe editing is unavailable because kaizou.bin is missing."
-                : $"Loaded {AllAbilities.Count} customization recipes. Property editing is unavailable because a_ability.bin is missing.";
+                : $"Loaded {recipes.Values.Sum(group => group.Count)} customization recipes. Property editing is unavailable because a_ability.bin is missing.";
         byte[] currentAbility = HasAbilityFile ? BuildAbilityFile() : Array.Empty<byte>();
         if (resetBaseline)
         {
@@ -171,6 +211,199 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
         IsDirty = !currentAbility.SequenceEqual(_baselineAbility) ||
                   !_recipeFile.SequenceEqual(_baselineRecipe);
         NotifyHistoryState();
+        NotifyAbilityButtons();
+    }
+
+    public void AddAbility() => AppendAbility(false);
+    public void CopyAbility() => AppendAbility(true);
+
+    private void AppendAbility(bool copy)
+    {
+        if (!HasAbilityFile) throw new InvalidOperationException("a_ability.bin is required to add an ability.");
+        AutoAbilityEntry? source = copy ? SelectedAbility ?? throw new InvalidOperationException("Select an ability to copy.") : null;
+        byte[] file = BuildAbilityFile();
+        var table = ReadAbilityTable(file, "a_ability.bin");
+        int nextRawId = table.MinimumId + table.Count;
+        if (nextRawId > 0xFFF || (table.Count + 1) * 0x6C > ushort.MaxValue)
+            throw new InvalidOperationException("The ability table has reached its format size limit.");
+        string baseName = source == null ? "New-Ability" : System.Text.RegularExpressions.Regex.Replace(
+            source.Name, @"(?:-\[copy \d+\])+$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var names = AllAbilities.Select(a => a.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int suffix = 1;
+        string name;
+        do { name = source == null ? $"{baseName} {suffix++}" : $"{baseName}-[copy {suffix++}]"; }
+        while (names.Contains(name));
+        int textStart = table.Start + table.Count * 0x6C;
+        byte[] record = source == null ? new byte[0x6C] :
+            file.AsSpan(table.Start + (source.Id - 0x8000 - table.MinimumId) * 0x6C, 0x6C).ToArray();
+        byte[] text = file[textStart..];
+        byte[] nameScript = FfxEncoding.EncodeTextScript(name, FfxEncoding.UsEncoder).Concat(new byte[] { 0 }).ToArray();
+        if (text.Length + nameScript.Length + 1 > ushort.MaxValue + 1)
+            throw new InvalidDataException("The ability text pool has reached its 16-bit size limit.");
+        int blank = text.Length;
+        // New records have valid empty scripts for every text field; copies retain all other text.
+        if (!copy) for (int i = 0; i < 8; i++) BitConverter.GetBytes((ushort)blank).CopyTo(record, i * 2);
+        BitConverter.GetBytes((ushort)(blank + 1)).CopyTo(record, 0);
+        byte[] rebuilt = file.Take(textStart).Concat(record).Concat(text).Concat(new byte[] { 0 }).Concat(nameScript).ToArray();
+        BitConverter.GetBytes((ushort)nextRawId).CopyTo(rebuilt, 10);
+        BitConverter.GetBytes((ushort)((table.Count + 1) * 0x6C)).CopyTo(rebuilt, 14);
+        CommitAbilityStructure(rebuilt, _recipeFile, (ushort)(0x8000 + nextRawId));
+        Status = $"{(copy ? "Copied" : "Added")} {name}. Save to apply.";
+    }
+
+    public void RemoveAbility()
+    {
+        _nativeMaximum = _nativeMaximumProvider();
+        if (!CanRemoveAbility) throw new InvalidOperationException(RemoveAbilityHint);
+        ushort id = SelectedAbility!.Id;
+        string name = SelectedAbility.Name;
+        byte[] file = BuildAbilityFile();
+        var table = ReadAbilityTable(file, "a_ability.bin");
+        int textStart = table.Start + table.Count * 0x6C;
+        byte[] rebuilt = file.Take(textStart - 0x6C).Concat(file.Skip(textStart)).ToArray();
+        BitConverter.GetBytes((ushort)(table.MinimumId + table.Count - 2)).CopyTo(rebuilt, 10);
+        BitConverter.GetBytes((ushort)((table.Count - 1) * 0x6C)).CopyTo(rebuilt, 14);
+        byte[] recipes = _recipeFile;
+        if (HasRecipeFile)
+        {
+            var rt = ReadRecipeTable(recipes);
+            byte[] records = Enumerable.Range(0, rt.Count).Select(i => rt.Start + i * 8)
+                .Where(offset => BitConverter.ToUInt16(recipes, offset + 2) != id)
+                .SelectMany(offset => recipes.Skip(offset).Take(8)).ToArray();
+            int count = records.Length / 8, first = count == 0 ? 1 : rt.First;
+            recipes = recipes.Take(rt.Start).Concat(records).Concat(recipes.Skip(rt.Start + rt.Count * 8)).ToArray();
+            BitConverter.GetBytes((ushort)first).CopyTo(recipes, 8);
+            BitConverter.GetBytes((ushort)(first + count - 1)).CopyTo(recipes, 10);
+            BitConverter.GetBytes((ushort)records.Length).CopyTo(recipes, 14);
+        }
+        CommitAbilityStructure(rebuilt, recipes, (ushort)(id - 1));
+        Status = $"Removed {name} and its recipes. Save to apply.";
+    }
+
+    private void CommitAbilityStructure(byte[] abilities, byte[] recipes, ushort selectedId)
+    {
+        RefreshDirtyState();
+        _undoHistory.Push(CurrentSnapshot());
+        _redoHistory.Clear();
+        FilterText = "";
+        LoadFromBytes(abilities, recipes, false, selectedId);
+    }
+
+    private static (int Start, int Count, int First) ReadRecipeTable(byte[] file)
+    {
+        if (file.Length < 0x14 || BitConverter.ToUInt16(file, 0) != 1)
+            throw new InvalidDataException("kaizou.bin must contain one complete recipe table header.");
+        int first = BitConverter.ToUInt16(file, 8);
+        int count = BitConverter.ToUInt16(file, 10) - first + 1;
+        int start = BitConverter.ToInt32(file, 16);
+        if (count < 0 || BitConverter.ToUInt16(file, 12) != 8 ||
+            BitConverter.ToUInt16(file, 14) != count * 8 ||
+            start < 0x14 || start > file.Length || count * 8 > file.Length - start)
+            throw new InvalidDataException("kaizou.bin has an invalid recipe table size or range.");
+        return (start, count, first);
+    }
+
+    public void AddRecipe()
+    {
+        AutoAbilityEntry selected = SelectedAbility ??
+            throw new InvalidOperationException("Select an Auto Ability first.");
+        if (!HasRecipeFile) throw new InvalidOperationException("kaizou.bin is required to add a recipe.");
+        var table = ReadRecipeTable(_recipeFile);
+        // Default to an editable Weapon recipe costing one Potion.
+        byte[] record = [1, 0, (byte)selected.Id, (byte)(selected.Id >> 8), 0, 0x20, 1, 0];
+        // Customize displays file order: keep additions beside the last matching recipe.
+        int insertion = selected.Recipes.LastOrDefault()?.Offset + 8 ?? table.Start + table.Count * 8;
+        byte[] records = _recipeFile.Skip(table.Start).Take(insertion - table.Start)
+            .Concat(record)
+            .Concat(_recipeFile.Skip(insertion).Take(table.Start + table.Count * 8 - insertion)).ToArray();
+        ReplaceRecipes(records, selected.Id);
+        Status = $"Added recipe for {selected.Name}. Choose gear type and cost, then Save.";
+    }
+
+    public void RemoveRecipe(RecipeRecord? recipe = null)
+    {
+        AutoAbilityEntry selected = SelectedAbility ??
+            throw new InvalidOperationException("Select an Auto Ability first.");
+        if (!HasRecipeFile || !selected.HasRecipe) return;
+        var table = ReadRecipeTable(_recipeFile);
+        recipe ??= selected.Recipe;
+        if (recipe is null || !selected.Recipes.Contains(recipe)) return;
+        byte[] records = Enumerable.Range(0, table.Count)
+            .Select(index => table.Start + index * 8)
+            .Where(offset => offset != recipe.Offset)
+            .SelectMany(offset => _recipeFile.Skip(offset).Take(8)).ToArray();
+        ReplaceRecipes(records, selected.Id);
+        Status = $"Removed recipe for {selected.Name}. Save to apply.";
+    }
+
+    private void ReplaceRecipes(byte[] records, ushort selectedId)
+    {
+        var table = ReadRecipeTable(_recipeFile);
+        int count = records.Length / 8;
+        // An empty table uses an inclusive range of 1..0.
+        int first = count == 0 ? 1 : table.Count == 0 ? 0 : table.First;
+        if (records.Length > ushort.MaxValue || first + count - 1 > ushort.MaxValue)
+            throw new InvalidOperationException("The recipe table has reached its header size limit.");
+        byte[] rebuilt = _recipeFile.Take(table.Start).Concat(records)
+            .Concat(_recipeFile.Skip(table.Start + table.Count * 8)).ToArray();
+        BitConverter.GetBytes((ushort)first).CopyTo(rebuilt, 8);
+        BitConverter.GetBytes((ushort)(first + count - 1)).CopyTo(rebuilt, 10);
+        BitConverter.GetBytes((ushort)records.Length).CopyTo(rebuilt, 14);
+        ReadRecipeTable(rebuilt);
+        RefreshDirtyState(); // Commit pending field edits before the structural change.
+        byte[] ability = HasAbilityFile ? BuildAbilityFile() : Array.Empty<byte>();
+        _recipeFile = rebuilt;
+        RefreshDirtyState(); // Capture one undo step for adding/removing the recipe.
+        LoadFromBytes(ability, rebuilt, false, selectedId);
+    }
+
+    public IReadOnlyList<RecipeMenuEntry> GetRecipeMenuOrder(byte gear)
+    {
+        var table = ReadRecipeTable(_recipeFile);
+        var result = new List<RecipeMenuEntry>();
+        var seen = new HashSet<ushort>();
+        for (int index = 0; index < table.Count; index++)
+        {
+            int offset = table.Start + index * 8;
+            if (_recipeFile[offset] is not (1 or 2))
+                throw new InvalidDataException("Menu ordering requires recipes marked Weapon or Armor. This file contains another gear flag.");
+            ushort id = BitConverter.ToUInt16(_recipeFile, offset + 2);
+            if (_recipeFile[offset] != gear || !seen.Add(id)) continue;
+            result.Add(new RecipeMenuEntry(id,
+                AllAbilities.FirstOrDefault(ability => ability.Id == id)?.Name ?? $"Auto Ability 0x{id:X4}"));
+        }
+        return result;
+    }
+
+    public void SaveMenuOrder(IReadOnlyList<ushort> weapons, IReadOnlyList<ushort> armor)
+    {
+        var table = ReadRecipeTable(_recipeFile);
+        var queues = new Dictionary<byte, Queue<byte[]>>();
+        foreach (byte gear in new byte[] { 1, 2 })
+        {
+            IReadOnlyList<ushort> requested = gear == 1 ? weapons : armor;
+            var current = GetRecipeMenuOrder(gear).Select(entry => entry.Id).ToHashSet();
+            if (requested.Count != current.Count || !current.SetEquals(requested))
+                throw new InvalidOperationException("The menu order must contain each ability exactly once.");
+            var records = Enumerable.Range(0, table.Count)
+                .Select(index => table.Start + index * 8)
+                .Where(offset => _recipeFile[offset] == gear)
+                .GroupBy(offset => BitConverter.ToUInt16(_recipeFile, offset + 2))
+                .ToDictionary(group => group.Key, group => group.Select(offset => _recipeFile.AsSpan(offset, 8).ToArray()).ToArray());
+            queues[gear] = new Queue<byte[]>(requested.SelectMany(id => records[id]));
+        }
+        byte[] reordered = _recipeFile.ToArray();
+        // Keep the weapon/armor interleaving, opaque header bytes and trailing data intact.
+        for (int index = 0; index < table.Count; index++)
+        {
+            int offset = table.Start + index * 8;
+            queues[_recipeFile[offset]].Dequeue().CopyTo(reordered, offset);
+        }
+        byte[] original = _recipeFile;
+        _recipeFile = reordered;
+        try { Save(); }
+        catch { _recipeFile = original; throw; }
+        Status = "Saved customization menu order.";
     }
 
     public void ApplyFilter()
@@ -190,6 +423,9 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
     {
         ushort? selectedAbilityId = SelectedAbility?.Id;
         Validate();
+        if (HasAbilityFile && !File.ReadAllBytes(Project_Service.Instance.Path_KernelAutoAbilityUs).SequenceEqual(_diskAbility) ||
+            HasRecipeFile && !File.ReadAllBytes(Project_Service.Instance.Path_KernelCustomization).SequenceEqual(_diskRecipe))
+            throw new IOException("Auto Ability files changed outside the editor. Reopen before saving; no external edits were overwritten.");
         var replacements = new List<FileReplacement>();
         if (HasAbilityFile)
         {
@@ -215,6 +451,10 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
     public void SaveToMaster(string masterPath)
     {
         Validate();
+        if (HasAbilityFile) FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(Project_Service.Instance.Path_KernelAutoAbilityUs,
+            Path.Combine(masterPath, "new_uspc/battle/kernel/a_ability.bin"), _diskAbility);
+        if (HasRecipeFile) FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(Project_Service.Instance.Path_KernelCustomization,
+            Path.Combine(masterPath, "jppc/battle/kernel/kaizou.bin"), _diskRecipe);
         if (HasAbilityFile)
         {
             byte[] rebuilt = BuildAbilityFile();
@@ -323,17 +563,20 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
         OnPropertyChanged(nameof(CanUndoAll));
     }
 
-    public void RestoreOriginalAndSave(string originalPath, bool restoreAbilityFile)
+    public void RestoreOriginalAndSave(string originalAbilityPath, string originalRecipePath)
     {
         ushort? selectedAbilityId = SelectedAbility?.Id;
-        string projectPath = restoreAbilityFile
-            ? Project_Service.Instance.Path_KernelAutoAbilityUs
-            : Project_Service.Instance.Path_KernelCustomization;
-        string expectedName = restoreAbilityFile ? "a_ability.bin" : "kaizou.bin";
-        if (!File.Exists(originalPath))
-            throw new FileNotFoundException($"The original {expectedName} file could not be found.", originalPath);
-
-        File.Copy(originalPath, projectPath, true);
+        // Validate both originals before replacing either project file.
+        byte[] ability = File.ReadAllBytes(originalAbilityPath);
+        byte[] recipe = File.ReadAllBytes(originalRecipePath);
+        var table = ReadAbilityTable(ability, "original a_ability.bin");
+        for (int index = 0; index < table.Count; index++)
+            ReadTextScripts(ability, table.Start + index * 0x6C, table.Start + table.Count * 0x6C);
+        ReadRecipeTable(recipe);
+        MultiFileSaveTransaction.Save([
+            new FileReplacement(Project_Service.Instance.Path_KernelAutoAbilityUs, ability),
+            new FileReplacement(Project_Service.Instance.Path_KernelCustomization, recipe)
+        ]);
         Load();
         if (selectedAbilityId.HasValue)
         {
@@ -341,7 +584,7 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
                 DisplayedAbilities.FirstOrDefault(entry => entry.Id == selectedAbilityId.Value);
             if (restoredSelection != null) SelectedAbility = restoredSelection;
         }
-        Status = $"Restored and reloaded the original {expectedName}.";
+        Status = "Restored and reloaded all original Auto Abilities and customization recipes.";
     }
 
     public void RestoreSelectedOriginalAbilityAndSave(string originalAbilityPath, string? originalRecipePath)
@@ -373,15 +616,15 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
             !string.IsNullOrWhiteSpace(originalRecipePath) && File.Exists(originalRecipePath))
         {
             byte[] originalRecipes = File.ReadAllBytes(originalRecipePath);
-            if (originalRecipes.Length < 0x14 + 125 * 8)
-                throw new InvalidDataException("The original kaizou.bin does not contain 125 complete recipes.");
-            for (int index = 0; index < 125; index++)
+            var table = ReadRecipeTable(originalRecipes);
+            int recipeIndex = 0;
+            for (int index = 0; index < table.Count; index++)
             {
-                int offset = 0x14 + index * 8;
+                int offset = table.Start + index * 8;
                 if (BitConverter.ToUInt16(originalRecipes, offset + 2) != selected.Id) continue;
-                selected.Recipe.ApplyOriginalRecord(originalRecipes.AsSpan(offset, 8));
+                if (recipeIndex >= selected.Recipes.Count) break;
+                selected.Recipes[recipeIndex++].ApplyOriginalRecord(originalRecipes.AsSpan(offset, 8));
                 restoredRecipe = true;
-                break;
             }
         }
 
@@ -417,7 +660,7 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
             throw new InvalidDataException("The auto-ability record size changed unexpectedly.");
         if (HasRecipeFile)
             foreach (AutoAbilityEntry entry in AllAbilities)
-                entry.Recipe?.Validate();
+                foreach (RecipeRecord recipe in entry.Recipes) recipe.Validate();
     }
 
     private byte[] BuildAbilityFile()
@@ -425,6 +668,9 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
         int textStart = _abilityStart + _abilityCount * 0x6C;
         byte[] recordsAndHeader = _abilityFile[..textStart];
         using var textPool = new MemoryStream();
+        // Keep aliases, unused scripts and custom trailing bytes. Append only
+        // deliberately changed text instead of repacking the entire pool.
+        textPool.Write(_abilityFile.AsSpan(textStart));
         var offsetsByContent = new Dictionary<string, ushort>();
 
         for (int entryIndex = 0; entryIndex < AllAbilities.Count; entryIndex++)
@@ -432,9 +678,11 @@ internal partial class AutoAbilityEditor_DataModel : ObservableObject
             AutoAbilityEntry entry = AllAbilities[entryIndex];
             byte[][] scripts = entry.GetScriptsForSave();
             int recordOffset = _abilityStart + entryIndex * 0x6C;
+            byte[][] originalScripts = ReadTextScripts(_abilityFile, recordOffset, textStart);
             for (int pointerIndex = 0; pointerIndex < scripts.Length; pointerIndex++)
             {
                 byte[] script = scripts[pointerIndex];
+                if (script.SequenceEqual(originalScripts[pointerIndex])) continue;
                 string key = Convert.ToHexString(script);
                 if (!offsetsByContent.TryGetValue(key, out ushort offset))
                 {
@@ -518,15 +766,16 @@ internal sealed class AutoAbilityEntry : ObservableObject
     }
     public string DisplayName => Name;
     public string DisplayId => $"0x{Id:X4}";
-    public RecipeRecord? Recipe { get; }
+    public IReadOnlyList<RecipeRecord> Recipes { get; }
+    public RecipeRecord? Recipe => Recipes.FirstOrDefault();
     public bool HasRecipe => Recipe is not null;
     public bool HasNoRecipe => Recipe is null;
 
     public AutoAbilityEntry(ushort id, string name, string description, byte[] file, int offset,
-        RecipeRecord? recipe, byte[][] textScripts)
+        IReadOnlyList<RecipeRecord>? recipe, byte[][] textScripts)
     {
         Id = id; _name = name; _description = description; _file = file; _offset = offset;
-        Recipe = recipe; _textScripts = textScripts;
+        Recipes = recipe ?? Array.Empty<RecipeRecord>(); _textScripts = textScripts;
     }
 
     public byte[][] GetScriptsForSave()
@@ -744,6 +993,8 @@ internal sealed class RecipeRecord : ObservableObject
     {
         _file = file; _offset = offset; ItemOptions = items;
     }
+    internal int Offset => _offset;
+    public string GearGroup => $"RecipeGear{_offset}";
     public ushort AbilityId => BitConverter.ToUInt16(_file, _offset + 2);
     public bool IsWeapon { get => _file[_offset] == 1; set { if (value) _file[_offset] = 1; } }
     public bool IsArmor { get => _file[_offset] == 2; set { if (value) _file[_offset] = 2; } }
@@ -771,5 +1022,5 @@ internal sealed class RecipeRecord : ObservableObject
 
 internal sealed record RecipeItemOption(ushort Id, string Name)
 {
-    public string Display => $"{Name} (0x{Id:X4})";
+    public string Display => ProjectDropdownNames.Label(Name, Id);
 }

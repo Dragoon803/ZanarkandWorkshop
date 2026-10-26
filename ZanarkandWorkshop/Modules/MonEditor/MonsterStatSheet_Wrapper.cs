@@ -79,6 +79,7 @@ namespace FFXProjectEditor.Modules.MonEditor
         [ObservableProperty] public bool auto_DistillPower;
         [ObservableProperty] public bool auto_DistillMana;
         [ObservableProperty] public bool auto_DistillSpeed;
+        [ObservableProperty] public bool auto_Unused3_04;
         [ObservableProperty] public bool auto_DistillAbility;
         [ObservableProperty] public bool auto_Shield;
         [ObservableProperty] public bool auto_Boost;
@@ -93,6 +94,7 @@ namespace FFXProjectEditor.Modules.MonEditor
         [ObservableProperty] public bool immunity_DistillPower;
         [ObservableProperty] public bool immunity_DistillMana;
         [ObservableProperty] public bool immunity_DistillSpeed;
+        [ObservableProperty] public bool immunity_Unused3_04;
         [ObservableProperty] public bool immunity_DistillAbility;
         [ObservableProperty] public bool immunity_Shield;
         [ObservableProperty] public bool immunity_Boost;
@@ -128,8 +130,7 @@ namespace FFXProjectEditor.Modules.MonEditor
         [ObservableProperty] public ushort modelId;
         [ObservableProperty] public byte ctbIconId;
         [ObservableProperty] public byte doomCount;
-        [ObservableProperty] public sbyte arenaId;
-        [ObservableProperty] public byte arenaIdPadding;
+        [ObservableProperty] public ushort arenaId;
         [ObservableProperty] public short soundId;
 
 

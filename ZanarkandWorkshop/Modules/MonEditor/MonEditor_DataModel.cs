@@ -1,4 +1,4 @@
-using FFXProjectEditor.Converters;
+﻿using FFXProjectEditor.Converters;
 using FFXProjectEditor.FfxLib.Atel;
 using FFXProjectEditor.FfxLib.Ability;
 using FFXProjectEditor.FfxLib.Dictionaries;
@@ -23,10 +23,20 @@ namespace FFXProjectEditor.Modules.MonEditor
         public MonsterStatSheet_Wrapper MonsterStatSheet { get; set; }
         public MonsterLoot_Wrapper MonsterLoot { get; set; }
         public AtelScriptDocument? AiDocument { get; private set; }
+        public IReadOnlyList<AtelLogicWarning> GetAiSaveWarnings()
+        {
+            // Existing script issues only need review when the script has unsaved changes.
+            if (AiDocument == null || !HasUnsavedAiChanges) return [];
+            var baseline = _originalAiBytes.Length == 0 ? null : AtelScriptDocument.Read(
+                (byte[])_originalAiBytes.Clone(), (byte[])_originalWorkerBytes.Clone());
+            return AiDocument.GetLogicWarningDetails(baseline);
+        }
         private readonly byte[] _originalAiBytes;
         private readonly byte[] _originalWorkerBytes;
         private byte[] _lastSavedAiBytes;
         private byte[] _lastSavedWorkerBytes;
+        private byte[] _diskMonsterBytes;
+        private byte[]? _diskKernelBytes;
         private readonly int _monsterId;
         private bool _usesLocalizedMonsterText;
         private readonly Stack<AiUndoSnapshot> _aiUndoHistory = new();
@@ -57,11 +67,12 @@ namespace FFXProjectEditor.Modules.MonEditor
         {
             MonsterFile = monsterFile;
             MonsterPath = monsterPath;
+            _diskMonsterBytes = monsterFile.OriginalBytes ?? File.ReadAllBytes(monsterPath);
             SelectorDM = selectorDM;
             _monsterId = ParseMonsterId(monsterPath);
             MonsterStatSheet = MonsterStatSheet_Wrapper.Wrap(MonsterFile.StatSheetFile);
             _usesLocalizedMonsterText = LoadLocalizedTextIntoWrapper();
-            AiCommandNames = LoadCommandNames();
+            AiCommandNames = ScriptCommandNames.Load();
             ConfigureMenuAbilitySelectors();
             MonsterLoot = MonsterLoot_Wrapper.Wrap(MonsterFile.LootFile, AiCommandNames);
             ConfigureGearAutoAbilitySelectors();
@@ -73,15 +84,14 @@ namespace FFXProjectEditor.Modules.MonEditor
 
             try
             {
-                // ATEL parsing can recover header fields in its input buffer. Parse
-                // clones so opening the editor cannot dirty the package being edited.
+                // Keep the editor's working script isolated from the package snapshot.
                 AiDocument = AtelScriptDocument.Read(
                     (byte[])MonsterFile.AiFile.Clone(),
                     MonsterFile.WorkerFile == null ? [] : (byte[])MonsterFile.WorkerFile.Clone());
                 AiDocument.SetCommandNameResolver(gameIndex => AiCommandNames.TryGetValue(gameIndex, out string? name) ? name : null);
                 AiHex = AiDocument.ToHexEditorText();
                 AiStatus = AiDocument.RecoveredMissingCodeLength
-                    ? $"Recovered missing ATEL code length as 0x{AiDocument.ScriptCodeLength:X}. Saving will repair the header."
+                    ? $"Inferred script length 0x{AiDocument.ScriptCodeLength:X} for display. The stored header is preserved unless a code-size change requires updating it."
                     : "Parsed successfully. Fixed-layout edits are enabled.";
             }
             catch (Exception ex)
@@ -106,9 +116,11 @@ namespace FFXProjectEditor.Modules.MonEditor
             AiStatus = "Restored the complete Battle Script to the state loaded when this monster was opened. Press Save to write the restored Battle Script to disk.";
         }
 
+        public bool CanRestoreLastOpenedScript => _originalAiBytes.Length > 0;
+
         public void RestoreOriginalAiAndSave()
         {
-            RestoreOriginalAi();
+            if (!CanRestoreLastOpenedScript) throw new InvalidOperationException("This monster had no Battle Script when opened.");
 
             // Start from the file currently on disk so this operation cannot
             // accidentally commit pending stat, loot, or other editor changes.
@@ -124,7 +136,8 @@ namespace FFXProjectEditor.Modules.MonEditor
 
             File.WriteAllBytes(MonsterPath, rebuilt);
 
-            AiStatus = "Reverted the Battle Script to the state captured when this monster was opened and saved it to disk.";
+            RestoreOriginalAi();
+            AiStatus = "Battle Script restored to last opened state and saved.";
         }
 
         public int AiUndoCount => _aiUndoHistory.Count;
@@ -278,16 +291,6 @@ namespace FFXProjectEditor.Modules.MonEditor
             AiStatus = $"Restored the complete original monster from {originalPath} and saved it to disk.";
         }
 
-        private static IReadOnlyDictionary<ushort, string> LoadCommandNames()
-        {
-            var names = new Dictionary<ushort, string>();
-            LoadCommandNames(names, Project_Service.Instance.Path_KernelItemUs, 0x2, true);
-            LoadCommandNames(names, Project_Service.Instance.Path_KernelCommandUs, 0x3, true);
-            LoadCommandNames(names, Project_Service.Instance.Path_KernelMonMagic1Us, 0x4, false);
-            LoadCommandNames(names, Project_Service.Instance.Path_KernelMonMagic2Us, 0x6, false);
-            return names;
-        }
-
         public ContentSnapshot CaptureContentSnapshot() => new(
             MonsterStatSheet.Unwrap().WriteSingle(), MonsterLoot.Unwrap().WriteSingle());
 
@@ -317,18 +320,11 @@ namespace FFXProjectEditor.Modules.MonEditor
                 .Select(entry => new MenuAbilityOption((byte)(entry.Key >> 12),
                     (ushort)(entry.Key & 0x0FFF), entry.Value))
                 .ToList();
-            HashSet<(byte Category, string Name)> duplicateNames = rawOptions
-                .GroupBy(option => (option.Category, option.Name), new MenuAbilityNameComparer())
-                .Where(group => group.Count() > 1)
-                .Select(group => group.Key)
-                .ToHashSet(new MenuAbilityNameComparer());
 
             List<MenuAbilityOption> available =
             [
                 new(0x0, 0x0000, "NONE"),
-                .. rawOptions.Select(option => duplicateNames.Contains((option.Category, option.Name))
-                    ? option with { Name = $"{option.Name} (ID {option.Index})" }
-                    : option)
+                .. rawOptions
             ];
 
             GameIndex_Wrapper[] abilities =
@@ -356,15 +352,6 @@ namespace FFXProjectEditor.Modules.MonEditor
                 }
                 ability.ConfigureMenuAbilities(options);
             }
-        }
-
-        private sealed class MenuAbilityNameComparer : IEqualityComparer<(byte Category, string Name)>
-        {
-            public bool Equals((byte Category, string Name) x, (byte Category, string Name) y) =>
-                x.Category == y.Category && string.Equals(x.Name, y.Name, StringComparison.OrdinalIgnoreCase);
-
-            public int GetHashCode((byte Category, string Name) value) =>
-                HashCode.Combine(value.Category, StringComparer.OrdinalIgnoreCase.GetHashCode(value.Name));
         }
 
         private IReadOnlyList<MonsterLootItemOption> BuildLootItemOptions()
@@ -408,20 +395,7 @@ namespace FFXProjectEditor.Modules.MonEditor
                     options.Insert(2, new(existingId, $"Unknown (0x{existingId:X4})"));
             }
 
-            return options;
-        }
-
-        private static void LoadCommandNames(Dictionary<ushort, string> names, string path, int category, bool hasExtraInfo)
-        {
-            if (!File.Exists(path)) return;
-            List<Ability_Command> commands = Ability_Command.ReadList(File.ReadAllBytes(path), hasExtraInfo);
-            for (int index = 0; index < commands.Count && index <= 0xFFF; index++)
-            {
-                string name = FfxEncoding.DecodeScript(commands[index].NameScriptBytes).GetString(FfxEncoding.UsDecoder);
-                if (string.IsNullOrWhiteSpace(name))
-                    name = $"Unnamed {(category == 0x2 ? "Item" : "Command")} {index}";
-                names[(ushort)((category << 12) | index)] = name;
-            }
+            return options.OrderBy(o => o.ItemId is not (0 or 255)).ThenBy(o => o.DisplayName.StartsWith("Unknown")).ThenBy(o => o.DisplayName, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.ItemId).ToArray();
         }
 
         public void ApplyAiHex()
@@ -434,15 +408,6 @@ namespace FFXProjectEditor.Modules.MonEditor
             if (editedBytes.Length == AiDocument.Bytes.Length)
             {
                 AtelScriptDocument staged = AtelScriptDocument.Read(editedBytes, MonsterFile.WorkerFile);
-                int[] existingReturns = AiDocument.Instructions
-                    .Where(instruction => instruction.Opcode == 0x3C)
-                    .Select(instruction => instruction.Offset).ToArray();
-                int[] editedReturns = staged.Instructions
-                    .Where(instruction => instruction.Opcode == 0x3C)
-                    .Select(instruction => instruction.Offset).ToArray();
-                if (!existingReturns.SequenceEqual(editedReturns))
-                    throw new InvalidOperationException(
-                        "Manual hex changes cannot add, remove, or move RETURN (3C). Edit the surrounding instructions while leaving each RETURN in place.");
                 AiDocument.ReplaceBytes(editedBytes);
             }
             else if (editedBytes.Length < AiDocument.Bytes.Length)
@@ -541,14 +506,6 @@ namespace FFXProjectEditor.Modules.MonEditor
                 int length = (opcode & 0x80) != 0 ? 3 : 1;
                 if (cursor + length > inserted.Length)
                     throw new InvalidOperationException("Manual insertion ends inside an instruction.");
-                if (opcode is 0x34 or 0x3C or 0x40 or 0x54 or 0xB0 or 0xB1 or 0xB2)
-                    throw new InvalidOperationException("Manual insertion contains a terminating or unsupported jump instruction. Use structured control-flow tools.");
-                if (opcode is 0xD5 or 0xD6 or 0xD7)
-                {
-                    ushort jumpIndex = (ushort)(inserted[cursor + 1] | inserted[cursor + 2] << 8);
-                    if (jumpIndex >= worker.JumpCount)
-                        throw new InvalidOperationException($"Inserted conditional jump j{jumpIndex:X2} is outside worker w{workerIndex:X2}'s jump table.");
-                }
                 cursor += length;
             }
         }
@@ -635,10 +592,26 @@ namespace FFXProjectEditor.Modules.MonEditor
             int parsed;
             try { parsed = Convert.ToInt32(clean, numberBase); }
             catch (Exception) { throw new InvalidOperationException("Operand must be a decimal value or hexadecimal such as 0x409A or 409Ah."); }
-            if (parsed < 0 || parsed > ushort.MaxValue)
-                throw new InvalidOperationException("Operand must be between 0 and 65535 (0x0000–0xFFFF).");
+            if (parsed < short.MinValue || parsed > ushort.MaxValue)
+                throw new InvalidOperationException("Operand must be between -32768 and 65535 (0x0000–0xFFFF).");
 
-            return (ushort)parsed;
+            return unchecked((ushort)parsed);
+        }
+
+        public void EditScript(string description, Action<AtelScriptDocument> action, int offset, bool checkpoint = true)
+        {
+            if (AiDocument == null) throw new InvalidOperationException(AiStatus);
+            var before = CaptureAiSnapshot(description, "Group", offset);
+            var staged = AtelScriptDocument.Read(AiDocument.Bytes, MonsterFile.WorkerFile);
+            staged.SetCommandNameResolver(id => AiCommandNames.TryGetValue(id, out var name) ? name : null);
+            action(staged);
+            if (staged.Bytes.SequenceEqual(AiDocument.Bytes)) return;
+            if (checkpoint) _aiUndoHistory.Push(before);
+            _aiRedoHistory.Clear();
+            AiDocument = staged;
+            MonsterFile.AiFile = (byte[])staged.Bytes.Clone();
+            AiHex = staged.ToHexEditorText();
+            AiStatus = description;
         }
 
         public void ApplyGroupedInstructions(IReadOnlyList<AtelInstructionReplacement> replacements, int statementOffset)
@@ -949,12 +922,7 @@ namespace FFXProjectEditor.Modules.MonEditor
                 loaded.Add(new((ushort)(0x8000 | index), name));
             }
 
-            HashSet<string> duplicates = loaded.GroupBy(option => option.Name, StringComparer.OrdinalIgnoreCase)
-                .Where(group => group.Count() > 1).Select(group => group.Key)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            options.AddRange(loaded.Select(option => duplicates.Contains(option.Name)
-                ? option with { Name = $"{option.Name} (ID {option.Value & 0x0FFF})" }
-                : option));
+            options.AddRange(loaded);
             return options;
         }
 
@@ -1032,6 +1000,14 @@ namespace FFXProjectEditor.Modules.MonEditor
 
         private void SaveToPaths(string monsterPath, string kernelPath)
         {
+            bool savingSource = string.Equals(Path.GetFullPath(monsterPath), Path.GetFullPath(MonsterPath), StringComparison.OrdinalIgnoreCase);
+            FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(MonsterPath, monsterPath, _diskMonsterBytes);
+            if (_usesLocalizedMonsterText)
+            {
+                if (_diskKernelBytes is null || !File.Exists(kernelPath))
+                    throw new IOException("The localized monster text file is unavailable. Reopen the monster before saving.");
+                FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(Project_Service.Instance.GetPathKernelMonsterUs(_monsterId), kernelPath, _diskKernelBytes);
+            }
             ValidateEditorValues();
             bool manualAiEditPending = false;
             if (AiDocument != null)
@@ -1102,8 +1078,13 @@ namespace FFXProjectEditor.Modules.MonEditor
                 File.WriteAllBytes(monsterPath, rebuilt);
                 AiStatus = EditorSaveStatus.Success("Monster");
             }
-            _lastSavedAiBytes = (byte[])roundTrip.AiFile.Clone();
-            _lastSavedWorkerBytes = (byte[])roundTrip.WorkerFile.Clone();
+            if (savingSource)
+            {
+                _lastSavedAiBytes = (byte[])roundTrip.AiFile.Clone();
+                _lastSavedWorkerBytes = (byte[])roundTrip.WorkerFile.Clone();
+                _diskMonsterBytes = (byte[])rebuilt.Clone();
+                if (rebuiltKernel != null) _diskKernelBytes = (byte[])rebuiltKernel.Clone();
+            }
         }
 
         private static bool SameBytes(byte[]? left, byte[]? right) =>
@@ -1184,7 +1165,9 @@ namespace FFXProjectEditor.Modules.MonEditor
                 return false;
             }
 
-            Monster_KernelFile kernel = Monster_KernelFile.Read(File.ReadAllBytes(path));
+            byte[] kernelBytes = File.ReadAllBytes(path);
+            _diskKernelBytes ??= (byte[])kernelBytes.Clone();
+            Monster_KernelFile kernel = Monster_KernelFile.Read(kernelBytes);
             Monster_StatSheet localized = kernel.GetGlobalEntry(_monsterId);
             MonsterStatSheet.UseEnglishText = true;
             MonsterStatSheet.NameScriptBytes = (byte[])localized.NameScriptBytes.Clone();

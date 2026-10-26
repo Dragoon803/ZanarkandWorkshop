@@ -6,6 +6,7 @@ namespace FFXProjectEditor.Modules.DebugMenu
 {
     public partial class TempleSeals_Wrapper : ObservableObject
     {
+        private byte _original;
         [ObservableProperty] public bool besaid;
         [ObservableProperty] public bool kilika;
         [ObservableProperty] public bool djose;
@@ -19,6 +20,7 @@ namespace FFXProjectEditor.Modules.DebugMenu
             TempleSealFlags flags = (TempleSealFlags)templeSeals;
 
             TempleSeals_Wrapper wrapper = new TempleSeals_Wrapper();
+            wrapper._original = templeSeals;
             wrapper.Besaid = BitFlag_Util.IsFlagSet(flags, TempleSealFlags.Besaid);
             wrapper.Kilika = BitFlag_Util.IsFlagSet(flags, TempleSealFlags.Kilika);
             wrapper.Djose = BitFlag_Util.IsFlagSet(flags, TempleSealFlags.Djose);
@@ -32,7 +34,7 @@ namespace FFXProjectEditor.Modules.DebugMenu
 
         public byte Unwrap()
         {
-            TempleSealFlags flags = new TempleSealFlags();
+            TempleSealFlags flags = (TempleSealFlags)(_original & 0x80);
 
             flags = BitFlag_Util.SetFlag(flags, TempleSealFlags.Besaid, Besaid);
             flags = BitFlag_Util.SetFlag(flags, TempleSealFlags.Kilika, Kilika);

@@ -1,0 +1,342 @@
+[
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "armor",
+    "label": "Shield 1",
+    "modelId": 16450,
+    "modelHex": "0x4042",
+    "image": "Tidus Armor/Shield 1.png",
+    "reference": "Metal Shield"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "armor",
+    "label": "Shield 2",
+    "modelId": 16451,
+    "modelHex": "0x4043",
+    "image": "Tidus Armor/Shield 2.png",
+    "reference": "Shield of Hope"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "armor",
+    "label": "Shield 3",
+    "modelId": 16452,
+    "modelHex": "0x4044",
+    "image": "Tidus Armor/Shield 3.png",
+    "reference": "Crystal Shield"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "armor",
+    "label": "Shield 4",
+    "modelId": 16453,
+    "modelHex": "0x4045",
+    "image": "Tidus Armor/Shield 4.png",
+    "reference": "Golem Shield"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "armor",
+    "label": "Shield 5",
+    "modelId": 16454,
+    "modelHex": "0x4046",
+    "image": "Tidus Armor/Shield 5.png",
+    "reference": "Endless Road"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "armor",
+    "label": "Ring 1",
+    "modelId": 16455,
+    "modelHex": "0x4047",
+    "image": "Yuna's Armor/Ring 1.png",
+    "reference": "Ring"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "armor",
+    "label": "Ring 2",
+    "modelId": 16456,
+    "modelHex": "0x4048",
+    "image": "Yuna's Armor/Ring 2.png",
+    "reference": "NulBlaze Ring"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "armor",
+    "label": "Ring 3",
+    "modelId": 16457,
+    "modelHex": "0x4049",
+    "image": "Yuna's Armor/Ring 3.png",
+    "reference": "Echo Ring"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "armor",
+    "label": "Ring 4",
+    "modelId": 16458,
+    "modelHex": "0x404A",
+    "image": "Yuna's Armor/Ring 4.png",
+    "reference": "Protect Ring"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "armor",
+    "label": "Ring 5",
+    "modelId": 16459,
+    "modelHex": "0x404B",
+    "image": "Yuna's Armor/Ring 5.png",
+    "reference": "Solomon Ring"
+  },
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "armor",
+    "label": "Bracer 1",
+    "modelId": 16460,
+    "modelHex": "0x404C",
+    "image": "Auron's Armor/Bracer 1.png",
+    "reference": "Bracer"
+  },
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "armor",
+    "label": "Bracer 2",
+    "modelId": 16462,
+    "modelHex": "0x404E",
+    "image": "Auron's Armor/Bracer 2.png",
+    "reference": "NulBlaze Bracer"
+  },
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "armor",
+    "label": "Bracer 3",
+    "modelId": 16461,
+    "modelHex": "0x404D",
+    "image": "Auron's Armor/Bracer 3.png",
+    "reference": "Echo Bracer"
+  },
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "armor",
+    "label": "Bracer 4",
+    "modelId": 16463,
+    "modelHex": "0x404F",
+    "image": "Auron's Armor/Bracer 4.png",
+    "reference": "Overlord"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "armor",
+    "label": "Armguard 1",
+    "modelId": 16469,
+    "modelHex": "0x4055",
+    "image": "Wakka's Armor/Armguard 1.png",
+    "reference": "Armguard"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "armor",
+    "label": "Armguard 2",
+    "modelId": 16470,
+    "modelHex": "0x4056",
+    "image": "Wakka's Armor/Armguard 2.png",
+    "reference": "Glorious Armguard"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "armor",
+    "label": "Armguard 3",
+    "modelId": 16471,
+    "modelHex": "0x4057",
+    "image": "Wakka's Armor/Armguard 3.png",
+    "reference": "NulBlaze Armguard"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "armor",
+    "label": "Armguard 4",
+    "modelId": 16472,
+    "modelHex": "0x4058",
+    "image": "Wakka's Armor/Armguard 4.png",
+    "reference": "Echo Armguard"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "armor",
+    "label": "Armguard 5",
+    "modelId": 16473,
+    "modelHex": "0x4059",
+    "image": "Wakka's Armor/Armguard 5.png",
+    "reference": "Indomitable"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "armor",
+    "label": "Armlet 1",
+    "modelId": 16464,
+    "modelHex": "0x4050",
+    "image": "Kimahri's Armor/Armlet 1.png",
+    "reference": "Adept's Armlet"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "armor",
+    "label": "Armlet 2",
+    "modelId": 16465,
+    "modelHex": "0x4051",
+    "image": "Kimahri's Armor/Armlet 2.png",
+    "reference": "Protect Armlet"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "armor",
+    "label": "Armlet 3",
+    "modelId": 16466,
+    "modelHex": "0x4052",
+    "image": "Kimahri's Armor/Armlet 3.png",
+    "reference": "NulBlaze Armlet"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "armor",
+    "label": "Armlet 4",
+    "modelId": 16467,
+    "modelHex": "0x4053",
+    "image": "Kimahri's Armor/Armlet 4.png",
+    "reference": "Echo Armlet"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "armor",
+    "label": "Armlet 5",
+    "modelId": 16468,
+    "modelHex": "0x4054",
+    "image": "Kimahri's Armor/Armlet 5.png",
+    "reference": "Pride of the Ronso"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "armor",
+    "label": "Bangle 1",
+    "modelId": 16474,
+    "modelHex": "0x405A",
+    "image": "Lulu's Armor/Bangle 1.png",
+    "reference": "Adept's Bangle"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "armor",
+    "label": "Bangle 2",
+    "modelId": 16475,
+    "modelHex": "0x405B",
+    "image": "Lulu's Armor/Bangle 2.png",
+    "reference": "Phantom Bangle"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "armor",
+    "label": "Bangle 3",
+    "modelId": 16476,
+    "modelHex": "0x405C",
+    "image": "Lulu's Armor/Bangle 3.png",
+    "reference": "Echo Bangle"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "armor",
+    "label": "Bangle 4",
+    "modelId": 16477,
+    "modelHex": "0x405D",
+    "image": "Lulu's Armor/Bangle 4.png",
+    "reference": "Protect Bangle"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "armor",
+    "label": "Bangle 5",
+    "modelId": 16478,
+    "modelHex": "0x405E",
+    "image": "Lulu's Armor/Bangle 5.png",
+    "reference": "Samantha Soul"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "armor",
+    "label": "Targe 1",
+    "modelId": 16479,
+    "modelHex": "0x405F",
+    "image": "Rikku's Armor/Targe 1.png",
+    "reference": "Centurion"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "armor",
+    "label": "Targe 2",
+    "modelId": 16480,
+    "modelHex": "0x4060",
+    "image": "Rikku's Armor/Targe 2.png",
+    "reference": "Diamond Targe"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "armor",
+    "label": "Targe 3",
+    "modelId": 16481,
+    "modelHex": "0x4061",
+    "image": "Rikku's Armor/Targe 3.png",
+    "reference": "Assault Targe"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "armor",
+    "label": "Targe 4",
+    "modelId": 16482,
+    "modelHex": "0x4062",
+    "image": "Rikku's Armor/Targe 4.png",
+    "reference": "Dreadnought"
+  },
+  {
+    "character": "Seymour",
+    "owner": 7,
+    "type": "armor",
+    "label": "Seymour Armor",
+    "modelId": 16487,
+    "modelHex": "0x4067",
+    "image": "Seymour's Armor/Seymour Armor.png",
+    "reference": "weapon.bin record #27"
+  }
+]

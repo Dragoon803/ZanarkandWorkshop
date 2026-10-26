@@ -102,16 +102,14 @@ public partial class Main_Window : Window
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control)) return;
         if ((e.Key == Key.Z || e.Key == Key.Y) && ShouldPreserveNativeTextHistory())
             return;
-        if (e.Key == Key.Z && ContentFrame.Content is IProjectEditorHistory { CanUndo: true } undoEditor)
+        if ((e.Key == Key.Z || e.Key == Key.Y) && ContentFrame.Content is IProjectEditorHistory history)
         {
+            bool redo = e.Key == Key.Y || e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+            // Consume unavailable history commands too, so a child handler cannot
+            // reinterpret Redo as Undo or perform a second history action.
             e.Handled = true;
-            undoEditor.Undo();
-            return;
-        }
-        if (e.Key == Key.Y && ContentFrame.Content is IProjectEditorHistory { CanRedo: true } redoEditor)
-        {
-            e.Handled = true;
-            redoEditor.Redo();
+            if (redo) { if (history.CanRedo) history.Redo(); }
+            else if (history.CanUndo) history.Undo();
             return;
         }
         if (e.Key != Key.S) return;
@@ -185,6 +183,8 @@ public partial class Main_Window : Window
         if (!await EnsureActiveProjectRegisteredAsync()) return false;
         try
         {
+            if (editor is MonEditorSelector_Control monster && monster.ActiveMonsterEditor is { } active &&
+                !await active.PrepareBattleScriptSaveAsync()) return false;
             editor.Save();
             ShowProjectLoadStatus($"Saved {Project_Service.Instance.ActiveProject?.Name ?? "project"}.", true);
             RefreshSaveCommandState();
@@ -223,6 +223,8 @@ public partial class Main_Window : Window
     {
         if (!Project_Service.Instance.IsProjectLoaded) return;
         IProjectEditorSave? editor = ContentFrame.Content as IProjectEditorSave;
+        if (editor is MonEditorSelector_Control monster && monster.ActiveMonsterEditor is { } active &&
+            !await active.PrepareBattleScriptSaveAsync()) return;
         await SaveAsActiveProjectAsync((masterPath, metadataPath) =>
         {
             if (editor?.HasPendingChanges == true)
@@ -248,6 +250,26 @@ public partial class Main_Window : Window
 
 	private async void MenuItem_RestoreCurrentEditor(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
 	{
+        if (ContentFrame.Content is MonsterArenaEditor_Control arenaEditor)
+        {
+            await arenaEditor.RestoreOriginalAsync(this);
+            return;
+        }
+        if (ContentFrame.Content is ShopEditor_Control shopEditor)
+        {
+            await shopEditor.RestoreOriginalAsync(this);
+            return;
+        }
+        if (ContentFrame.Content is EquipmentEditor_Control equipmentEditor)
+        {
+            await equipmentEditor.RestoreOriginalAsync(this);
+            return;
+        }
+        if (ContentFrame.Content is CharacterEditor_Control characterEditor)
+        {
+            await characterEditor.RestoreOriginalAsync(this);
+            return;
+        }
 		if (ContentFrame.Content is AutoAbilityEditor_Control autoAbilityEditor)
 		{
 			await autoAbilityEditor.RestoreOriginalAsync(this);
@@ -338,6 +360,15 @@ public partial class Main_Window : Window
 		}
 	}
 
+    private async void MenuItem_RestoreLastOpenedScript(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (ContentFrame.Content is MonEditorSelector_Control { ActiveMonsterEditor: { IsBattleScriptTabActive: true } editor })
+            await editor.RestoreLastOpenedScriptAsync(this);
+    }
+    private async void MenuItem_RestoreAllNames(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (ContentFrame.Content is EquipmentEditor_Control editor) await editor.RestoreAllNamesAsync(this);
+    }
 	private void MenuItem_RecoveryOpened(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
 	{
 		string? monsterSection = (ContentFrame.Content as MonEditorSelector_Control)?
@@ -346,7 +377,23 @@ public partial class Main_Window : Window
 			? "Restore Original in Current Editor"
 			: $"Restore Original {monsterSection}";
 		RestoreEntireMonsterMenuItem.IsVisible = monsterSection is not null;
+        RestoreLastOpenedScriptMenuItem.IsVisible = monsterSection == "Battle Script";
+        RestoreLastOpenedScriptMenuItem.IsEnabled = (ContentFrame.Content as MonEditorSelector_Control)?.ActiveMonsterEditor?.CanRestoreLastOpenedScript == true;
+        if (ContentFrame.Content is CharacterEditor_Control characterEditor)
+            RestoreCurrentEditorMenuItem.Header = "Restore Original " + characterEditor.RecoverySectionName + " for Selected Character";
+        RestoreAllNamesMenuItem.IsVisible = ContentFrame.Content is EquipmentEditor_Control { IsNamesAppearanceTab: true };
+        RestoreAllNamesMenuItem.IsEnabled = ContentFrame.Content is EquipmentEditor_Control { CanRestoreAllNames: true };
+        if (ContentFrame.Content is EquipmentEditor_Control equipmentEditor)
+            RestoreCurrentEditorMenuItem.Header = equipmentEditor.IsNamesAppearanceTab ? "Restore Selected Name & Appearance…" : "Restore Original " + equipmentEditor.RecoverySectionName;
+        if (ContentFrame.Content is ShopEditor_Control shopEditor)
+            RestoreCurrentEditorMenuItem.Header = "Restore Original " + shopEditor.RecoverySectionName;
+        if (ContentFrame.Content is MonsterArenaEditor_Control arenaEditor)
+            RestoreCurrentEditorMenuItem.Header = "Restore Original " + arenaEditor.RecoverySectionName;
 		RestoreCurrentEditorMenuItem.IsEnabled =
+            ContentFrame.Content is MonsterArenaEditor_Control { CanRestore: true } ||
+            ContentFrame.Content is ShopEditor_Control { CanRestore: true } ||
+            ContentFrame.Content is EquipmentEditor_Control { CanRestore: true } ||
+            ContentFrame.Content is CharacterEditor_Control { CanRestoreCurrentTab: true } ||
 			ContentFrame.Content is AutoAbilityEditor_Control ||
 			ContentFrame.Content is MixEditor_Control ||
 			ContentFrame.Content is KernelCommands_Control ||
@@ -494,8 +541,13 @@ public partial class Main_Window : Window
         var items = new List<MenuItem>();
         items.AddRange(registered.Select(project =>
         {
-            var item = new MenuItem { Header = project.Name };
-            ToolTip.SetTip(item, project.MasterPath);
+            bool needsRepair = project.MetadataIssue.Length > 0;
+            var item = new MenuItem
+            {
+                Header = needsRepair ? project.Name + " — needs metadata repair" : project.Name,
+                IsEnabled = !needsRepair
+            };
+            ToolTip.SetTip(item, needsRepair ? project.MetadataIssue : project.MasterPath);
             item.Click += (_, _) => OpenRecentProject(project.MasterPath);
             return item;
         }));
@@ -960,12 +1012,42 @@ public partial class Main_Window : Window
 		await OpenProjectEditor("Monster Editor", Project_Service.Instance.Path_Mon, true,
 			() => new MonEditorSelector_Control());
     }
+    private async void MenuItem_CharacterEditor(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (!Project_Service.Instance.IsProjectLoaded) return;
+        await OpenProjectEditor("Character Starting Data Editor",
+            Path.Combine(Project_Service.Instance.ProjectPath!,
+                FFXProjectEditor.FfxLib.Character.CharacterStartingData.PlayerRelativePath), false,
+            () => new CharacterEditor_Control());
+    }
+
+    private async void MenuItem_EquipmentEditor(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (!Project_Service.Instance.IsProjectLoaded) return;
+        await OpenProjectEditor("Weapon & Armor Editor", Project_Service.Instance.ProjectPath!, true,
+            () => new EquipmentEditor_Control());
+    }
+
+    private async void MenuItem_ShopEditor(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (!Project_Service.Instance.IsProjectLoaded) return;
+        await OpenProjectEditor("Shop Editor", Project_Service.Instance.ProjectPath!, true,
+            () => new ShopEditor_Control());
+    }
+
+    private async void MenuItem_MonsterArenaEditor(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (!Project_Service.Instance.IsProjectLoaded) return;
+        await OpenProjectEditor("Monster Arena Editor", Project_Service.Instance.ProjectPath!, true,
+            () => new MonsterArenaEditor_Control());
+    }
+
     private async void MenuItem_Commands(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (!Project_Service.Instance.IsProjectLoaded)
             return;
 
-		await OpenProjectEditor("Player & Aeon Commands", Project_Service.Instance.Path_KernelCommandUs, false,
+		await OpenProjectEditor("Player & Aeon Commands Editor", Project_Service.Instance.Path_KernelCommandUs, false,
 			() => new KernelCommands_Control(CommandFile_enum.Command));
     }
     private async void MenuItem_AutoAbilities(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -1021,7 +1103,7 @@ public partial class Main_Window : Window
         if (!Project_Service.Instance.IsProjectLoaded)
             return;
 
-		await OpenProjectEditor("Standard Monster Commands", Project_Service.Instance.Path_KernelMonMagic1Us, false,
+		await OpenProjectEditor("Standard Monster Commands Editor", Project_Service.Instance.Path_KernelMonMagic1Us, false,
 			() => new KernelCommands_Control(CommandFile_enum.MonMagic1));
     }
     private async void MenuItem_MonsterMagic2(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -1029,7 +1111,7 @@ public partial class Main_Window : Window
         if (!Project_Service.Instance.IsProjectLoaded)
             return;
 
-		await OpenProjectEditor("Boss Commands", Project_Service.Instance.Path_KernelMonMagic2Us, false,
+		await OpenProjectEditor("Boss Commands Editor", Project_Service.Instance.Path_KernelMonMagic2Us, false,
 			() => new KernelCommands_Control(CommandFile_enum.MonMagic2));
     }
 

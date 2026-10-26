@@ -7,10 +7,10 @@
     <Product>Zanarkand Workshop</Product>
     <Title>Zanarkand Workshop</Title>
     <Description>An unofficial Final Fantasy X modding toolkit.</Description>
-    <Version>0.4.2</Version>
-    <AssemblyVersion>0.4.2.0</AssemblyVersion>
-    <FileVersion>0.4.2.0</FileVersion>
-    <InformationalVersion>0.4.2</InformationalVersion>
+    <Version>0.5.0</Version>
+    <AssemblyVersion>0.5.0.0</AssemblyVersion>
+    <FileVersion>0.5.0.0</FileVersion>
+    <InformationalVersion>0.5.0</InformationalVersion>
     <Authors>DragonQ</Authors>
     <Company>Zanarkand Workshop contributors</Company>
     <Copyright>Based on FFX Project Editor by osdanova</Copyright>
@@ -22,9 +22,27 @@
 	<ApplicationIcon>Assets\ZanarkandWorkshop.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Assets\shop-locations.json" LogicalName="FFXProjectEditor.ShopLocations" />
+    <EmbeddedResource Include="Assets\SphereGrid\standard-pc-sine.bin" LogicalName="FFXProjectEditor.SphereGrid.StandardPcSine" />
+    <Content Include="EditorAssets\**\*.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="EditorAssets\weapon-appearances.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="EditorAssets\armor-appearances.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="Assets\ZanarkandWorkshop.ico" />
     <Content Include="Assets\ZanarkandWorkshop.png" />
 	<Content Include="Assets\trusted-vanilla-manifest.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CommandFlagsSmoke" />
+    <InternalsVisibleTo Include="DebugMenuSmoke" />
+    <InternalsVisibleTo Include="AutoAbilityRecipeSmoke" />
+    <InternalsVisibleTo Include="PreservationSmoke" />
+    <InternalsVisibleTo Include="BattleLogicUiSmoke" />
+    <InternalsVisibleTo Include="ShopEditorSmoke" />
+    <InternalsVisibleTo Include="MonsterDeepQaScenarioRunner" />
+    <InternalsVisibleTo Include="MonsterDeepQaBattleScriptRunner" />
+    <InternalsVisibleTo Include="RecoveryVerificationSmoke" />
+    <InternalsVisibleTo Include="ProjectRegistrySmoke" />
   </ItemGroup>
 
   <ItemGroup>

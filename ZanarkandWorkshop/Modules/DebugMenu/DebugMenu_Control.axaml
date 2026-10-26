@@ -61,15 +61,15 @@
 								<ToggleSwitch HorizontalAlignment="Right" IsChecked="{Binding LoadedBtlDebug.debug_always_1_dmg}"/>
 							</DockPanel>
 							<DockPanel Width="250">
-								<Label HorizontalAlignment="Left" VerticalAlignment="Center">Always 9999 dmg</Label>
+								<Label HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip.Tip="Sets HP/MP damage to 10,000 before the game's damage caps. Does not enable Break Damage Limit.">Always 9,999 damage</Label>
 								<ToggleSwitch HorizontalAlignment="Right" IsChecked="{Binding LoadedBtlDebug.debug_always_9999_dmg}"/>
 							</DockPanel>
 							<DockPanel Width="250">
-								<Label HorizontalAlignment="Left" VerticalAlignment="Center">Always 99999 dmg</Label>
+								<Label HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip.Tip="Sets HP/MP damage to 100,000 before the game's damage caps. Does not enable Break Damage Limit.">Always 99,999 Damage</Label>
 								<ToggleSwitch HorizontalAlignment="Right" IsChecked="{Binding LoadedBtlDebug.debug_always_99999_dmg}"/>
 							</DockPanel>
 							<DockPanel Width="250">
-								<Label HorizontalAlignment="Left" VerticalAlignment="Center">Always Rare Steal</Label>
+								<Label HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip.Tip="Selects the rare reward when a steal or drop succeeds; does not guarantee success.">Rare Steals / Drops</Label>
 								<ToggleSwitch HorizontalAlignment="Right" IsChecked="{Binding LoadedBtlDebug.debug_always_rare_steal}"/>
 							</DockPanel>
 							<DockPanel Width="250">
@@ -98,14 +98,14 @@
 						<Button Margin="5" Click="Button_WinHalf">Win Half</Button>
 					</StackPanel>
 					<StackPanel Orientation="Horizontal">
-						<global:Property_Template Margin="5" Property_Label="Blitzball Wins" Property_Value="{Binding BlitzballWins}" BorderWidth="200" ValueBorderWidth="50"/>
+						<global:Property_Template Margin="5" Property_Label="Blitzball Wins" Property_Value="{Binding BlitzballWins}" Minimum="0" Maximum="65535" MaxInputLength="5" BorderWidth="220" ValueBorderWidth="75"/>
 						<Button Click="Button_SetBlitzballWins">Overwrite</Button>
 					</StackPanel>
 					<Label FontSize="20" FontWeight="Bold">Chocobo</Label>
 					<Separator/>
 					<WrapPanel>
 						<Button Margin="5" Click="Button_WinChocoboRace">Win Race</Button>
-						<Button Margin="5" Click="Button_ResetChocoboTimer">Reset Time</Button>
+						<Button Margin="5" Click="Button_ResetChocoboTimer">Reset Seconds</Button>
 					</WrapPanel>
 				</StackPanel>
 			</Expander>
@@ -162,7 +162,7 @@
 					<Label FontSize="20" FontWeight="Bold">Tidus</Label>
 					<Separator/>
 					<WrapPanel>
-						<global:Property_Template Margin="5" Property_Label="Overdrive count" Property_Value="{Binding ConditionTidusOdCount}" BorderWidth="200" ValueBorderWidth="50"/>
+						<global:Property_Template Margin="5" Property_Label="Overdrive count" Property_Value="{Binding ConditionTidusOdCount}" Minimum="0" Maximum="4294967295" MaxInputLength="10" BorderWidth="260" ValueBorderWidth="115"/>
 						<global:PropertyBool_Template Margin="5" Property_Label="Spiral Cut" Property_Value="{Binding TidusOdUnlock.Overdrive0}" BorderWidth="200" ValueBorderWidth="50"/>
 						<global:PropertyBool_Template Margin="5" Property_Label="Slice Dice" Property_Value="{Binding TidusOdUnlock.Overdrive1}" BorderWidth="200" ValueBorderWidth="50"/>
 						<global:PropertyBool_Template Margin="5" Property_Label="Energy Rain" Property_Value="{Binding TidusOdUnlock.Overdrive2}" BorderWidth="200" ValueBorderWidth="50"/>
@@ -171,7 +171,7 @@
 					<Label FontSize="20" FontWeight="Bold">Wakka</Label>
 					<Separator/>
 					<WrapPanel>
-						<global:Property_Template Margin="5" Property_Label="Battle count" Property_Value="{Binding ConditionWakkaBattleCount}" BorderWidth="200" ValueBorderWidth="50"/>
+						<global:Property_Template Margin="5" Property_Label="Battle count" Property_Value="{Binding ConditionWakkaBattleCount}" Minimum="0" Maximum="4294967295" MaxInputLength="10" BorderWidth="260" ValueBorderWidth="115"/>
 						<global:PropertyBool_Template Margin="5" Property_Label="Elemental Reels" Property_Value="{Binding WakkaOdUnlock.Overdrive4}" BorderWidth="200" ValueBorderWidth="50"/>
 						<global:PropertyBool_Template Margin="5" Property_Label="Attack Reels" Property_Value="{Binding WakkaOdUnlock.Overdrive5}" BorderWidth="200" ValueBorderWidth="50"/>
 						<global:PropertyBool_Template Margin="5" Property_Label="Status Reels" Property_Value="{Binding WakkaOdUnlock.Overdrive6}" BorderWidth="200" ValueBorderWidth="50"/>
@@ -180,8 +180,8 @@
 					<Label FontSize="20" FontWeight="Bold">Auron</Label>
 					<Separator/>
 					<WrapPanel>
-						<global:PropertyBool_Template Margin="5" Property_Label="Dragon Fang" Property_Value="{Binding AuronOdUnlock.Overdrive4}" BorderWidth="200" ValueBorderWidth="50"/>
-						<global:PropertyBool_Template Margin="5" Property_Label="Shooting Star" Property_Value="{Binding AuronOdUnlock.Overdrive5}" BorderWidth="200" ValueBorderWidth="50"/>
+						<global:PropertyBool_Template Margin="5" Property_Label="Dragon Fang" Property_Value="{Binding AuronOdUnlock.Overdrive5}" BorderWidth="200" ValueBorderWidth="50"/>
+						<global:PropertyBool_Template Margin="5" Property_Label="Shooting Star" Property_Value="{Binding AuronOdUnlock.Overdrive4}" BorderWidth="200" ValueBorderWidth="50"/>
 						<global:PropertyBool_Template Margin="5" Property_Label="Banishing Blade" Property_Value="{Binding AuronOdUnlock.Overdrive6}" BorderWidth="200" ValueBorderWidth="50"/>
 						<global:PropertyBool_Template Margin="5" Property_Label="Tornado" Property_Value="{Binding AuronOdUnlock.Overdrive7}" BorderWidth="200" ValueBorderWidth="50"/>
 					</WrapPanel>
@@ -218,9 +218,9 @@
 						<Label FontSize="20" FontWeight="Bold">Thunder Planes - Lightning</Label>
 						<Separator/>
 						<WrapPanel>
-							<global:Property_Template Margin="5" Property_Label="Total - All" Property_Value="{Binding LightningTotalAll}" BorderWidth="200" ValueBorderWidth="50"/>
-							<global:Property_Template Margin="5" Property_Label="Total - Dodged" Property_Value="{Binding LightningTotalDodged}" BorderWidth="200" ValueBorderWidth="50"/>
-							<global:Property_Template Margin="5" Property_Label="Record - Streak" Property_Value="{Binding LightningRecordStreak}" BorderWidth="200" ValueBorderWidth="50"/>
+							<global:Property_Template Margin="5" Property_Label="Total - All" Property_Value="{Binding LightningTotalAll}" Minimum="0" Maximum="65535" MaxInputLength="5" BorderWidth="220" ValueBorderWidth="75"/>
+							<global:Property_Template Margin="5" Property_Label="Total - Dodged" Property_Value="{Binding LightningTotalDodged}" Minimum="0" Maximum="65535" MaxInputLength="5" BorderWidth="220" ValueBorderWidth="75"/>
+							<global:Property_Template Margin="5" Property_Label="Record - Streak" Property_Value="{Binding LightningRecordStreak}" Minimum="0" Maximum="65535" MaxInputLength="5" BorderWidth="220" ValueBorderWidth="75"/>
 						</WrapPanel>
 						<Label>Note: After overwriting an extra lightning has to be dodged manually to get the reward</Label>
 					</StackPanel>

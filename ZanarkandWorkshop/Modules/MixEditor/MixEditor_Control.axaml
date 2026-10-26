@@ -2,10 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="FFXProjectEditor.MixEditor_Control">
   <Grid RowDefinitions="Auto,*,Auto">
-    <Border Grid.Row="0" BorderBrush="#555555" BorderThickness="0,0,0,1" Padding="12,10">
+    <Border Grid.Row="0" BorderBrush="#555555" BorderThickness="0,0,0,1" Padding="16,10">
       <Grid>
         <StackPanel>
-          <TextBlock Text="Rikku Mix Recipes" FontSize="22" FontWeight="Bold"/>
+          <TextBlock Text="Rikku Mix Editor" FontSize="22" FontWeight="Bold"/>
         </StackPanel>
       </Grid>
     </Border>
@@ -51,7 +51,7 @@
       </DataGrid.Columns>
     </DataGrid>
 
-    <ContentControl Grid.Row="2" MinHeight="50">
+    <Border Classes="editorFooter" Grid.Row="2" MinHeight="50">
       <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,4">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
           <TextBox Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Tag="EditorHistoryShortcuts"
@@ -69,6 +69,6 @@
           <Button Content="Save" Click="Save_Click" IsEnabled="{Binding IsDirty}"/>
         </StackPanel>
       </Grid>
-    </ContentControl>
+    </Border>
   </Grid>
 </UserControl>

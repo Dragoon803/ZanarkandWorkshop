@@ -1,3 +1,4 @@
+using FFXProjectEditor.FfxLib.Atel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -40,7 +41,7 @@ internal sealed class AiMessageDetailsWindow : Window
             VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             Content = new TextBlock
             {
-                Text = message,
+                Text = AtelDisplayNames.UserText(message),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 14,
                 LineHeight = 21

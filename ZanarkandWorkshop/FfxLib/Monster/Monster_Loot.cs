@@ -60,9 +60,8 @@ namespace FFXProjectEditor.FfxLib.Monster
         // Extra
         [Data] public byte ZanmatoLevel { get; set; }
         [Data] public byte Unk1 { get; set; }
-        [Data] public byte Unk2 { get; set; }
-        [Data] public byte Unk3 { get; set; }
-        [Data(Count=3)] public byte[] Padding { get; set; }
+        [Data] public uint ArenaPrice { get; set; }
+        [Data(Count=1)] public byte[] Padding { get; set; }
 
         public Monster_Loot()
         {
@@ -73,7 +72,7 @@ namespace FFXProjectEditor.FfxLib.Monster
             WakkaAbilities = new();
             LuluAbilities = new();
             RikkuAbilities = new();
-            Padding = new byte[3];
+            Padding = new byte[1];
         }
 
         public class LootGearAbilities

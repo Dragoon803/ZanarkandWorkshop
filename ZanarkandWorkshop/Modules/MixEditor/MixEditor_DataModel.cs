@@ -32,7 +32,7 @@ internal partial class MixEditor_DataModel : ObservableObject
     public ObservableCollection<MixRecipeEntry> DisplayedRecipes { get; } = new();
     public IReadOnlyList<MixResultOption> ResultOptions { get; private set; } =
         Array.Empty<MixResultOption>();
-    public IReadOnlyList<MixIngredientOption> IngredientOptions { get; } =
+    public IReadOnlyList<MixIngredientOption> IngredientOptions { get; private set; } =
         Enumerable.Range(0, IngredientCount)
             .Select(index => new MixIngredientOption(index, ItemName(index))).ToList();
 
@@ -45,6 +45,10 @@ internal partial class MixEditor_DataModel : ObservableObject
 
     public void Load()
     {
+        var names = FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.Items(Project_Service.Instance.ProjectPath);
+        IngredientOptions = Enumerable.Range(0, IngredientCount).Select(i => new MixIngredientOption(i, names.GetValueOrDefault((ushort)i, $"Unnamed item {i}"))).OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Index).ToArray();
+        OnPropertyChanged(nameof(IngredientOptions));
+        ResultOptions = LoadResultOptions();
         string path = Project_Service.Instance.Path_KernelMixRecipes;
         LoadFromBytes(File.ReadAllBytes(path), true);
     }
@@ -65,7 +69,7 @@ internal partial class MixEditor_DataModel : ObservableObject
             for (int low = 0; low <= high; low++)
             {
                 var recipe = new MixRecipeEntry(
-                    IngredientOptions[low], IngredientOptions[high], _file, ResultOptions,
+                    IngredientOptions.Single(o => o.Index == low), IngredientOptions.Single(o => o.Index == high), _file, ResultOptions,
                     IngredientOptions);
                 recipe.PropertyChanged += (_, _) => TrackHistory();
                 AllRecipes.Add(recipe);
@@ -112,6 +116,8 @@ internal partial class MixEditor_DataModel : ObservableObject
             recipe.Validate(ResultOptions);
 
         string path = Project_Service.Instance.Path_KernelMixRecipes;
+        if (!File.ReadAllBytes(path).SequenceEqual(_baselineFile))
+            throw new IOException("prepare.bin changed outside the editor. Reopen before saving; no external edits were overwritten.");
         File.WriteAllBytes(path, _file);
         byte[] verified = File.ReadAllBytes(path);
         ValidateFile(verified);
@@ -132,6 +138,7 @@ internal partial class MixEditor_DataModel : ObservableObject
         ValidateFile(_file);
         foreach (MixRecipeEntry recipe in AllRecipes) recipe.Validate(ResultOptions);
         string path = Path.Combine(masterPath, "jppc", "battle", "kernel", "prepare.bin");
+        FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(Project_Service.Instance.Path_KernelMixRecipes, path, _baselineFile);
         File.WriteAllBytes(path, _file);
         if (!File.ReadAllBytes(path).SequenceEqual(_file))
             throw new InvalidDataException("The Save As Mix recipe file did not verify byte-for-byte.");
@@ -193,7 +200,7 @@ internal partial class MixEditor_DataModel : ObservableObject
                     command.NameScriptBytes,
                     FFXProjectEditor.Utils.Encoding.FfxEncoding.UsDecoder);
                 return new MixResultOption((ushort)id, commandIndex, name);
-            }).ToList();
+            }).OrderBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Id).ToList();
     }
 
     private static string ItemName(int index) =>
@@ -371,10 +378,10 @@ internal sealed class MixRecipeEntry : ObservableObject
 
 internal sealed record MixResultOption(ushort Id, int CommandIndex, string Name)
 {
-    public string Display => Name;
+    public string Display => FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.Label(Name, Id);
 }
 
 internal sealed record MixIngredientOption(int Index, string Name)
 {
-    public string Display => Name;
+    public string Display => FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.Label(Name, 0x2000 | Index);
 }

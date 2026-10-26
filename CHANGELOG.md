@@ -2,6 +2,48 @@
 
 All notable changes to Zanarkand Workshop will be documented here.
 
+## [0.5.0] - Unreleased
+
+### Added
+
+* Added a Monster Arena Editor for changing location names, monster assignments, encounter battles, and fight prices. Monsters can be added to or removed from locations, with separate pricing for newly added entries.
+* Added support for adding project monsters to the Monster Arena, with user-confirmed in-game capture registration. Capture IDs come from the selected monster's project file and can be configured in Monster Editor. Arena entry and price changes undo together; removing an entry retains its price.
+* Added a Character Starting Data Editor for base stats, poison damage percentage, starting abilities, Overdrives, equipment, Overdrive modes and unlock counts, AP, Sphere Levels, battle history, and membership status.
+* Added a Weapon & Armor Editor for ownership, power, critical hit bonus, equipment type, damage formula, ability slots, abilities, flags, names, and appearances. In-game equipment requirements are displayed for reference.
+* Added a Shop Editor for shop items, equipment, and prices, including an **Update Ability Prices** control for custom abilities.
+* Added **Add Ability**, **Copy Ability**, and **Remove Ability** controls to the Auto Ability Editor.
+* Added **Add Recipe** and **Remove Recipe** controls, allowing multiple customization recipes for an Auto Ability.
+* Added **Change Menu Order** to the Auto Ability Recipe tab, using `kaizou.bin` to change customization menu ordering.
+* Added a **Replace Multiple** control for Auto Abilities in monster loot.
+* Added a Camera Editor tab and voice-line controls to the Battle Formation Editor.
+* Added data-file-based Sphere Grid Link Points estimates and capacity checks based on the game's native calculations.
+* Added Battle Script controls for inserting lines and changing operations, with random range inputs and visible previews.
+* Added warnings before saving potentially disruptive Battle Script edits, identifying affected locations and providing guidance for correcting them.
+* Added verified Battle Formation backups for changed saves, retaining up to 20 previous versions per project/file in `Backups/Battle Formations` beside ZW. Unchanged saves create no backup, and backups remain outside game-data folders.
+
+### Changed
+
+* Redesigned Battle Script editing with readable operations, clearer selected-line presentation, and a simpler interface. Relaxed editing restrictions to provide more control over script behavior, with warnings for potentially disruptive changes.
+* Improved custom-data preservation during file rebuilds so saves update data more selectively and preserve unrelated content.
+* Improved external-change checks during Save and Save As. Exporting retains the source project's unsaved checkpoint.
+* Standardized named dropdowns to alphabetical, name-first entries with IDs, using current-project names where available. Standalone selection lists retain their existing ordering.
+* Reorganized minor Sphere Grid Node Editor and Link Editor controls.
+* Moved Treasure Map information messages to the top-right corner of the graph window.
+* Updated Debug Menu data using Fahrenheit references and clarified damage override and rare-item labels against game-code behavior.
+* Redesigned the Weapon section of the Inventory Editor.
+* Updated help, editor titles, layouts, and QA coverage for the expanded editor set.
+* Documented that newly added Auto Abilities do not automatically update equipment names or models; these depend on the game's native ID and naming calculations and require additional game-side modifications.
+
+### Fixed
+
+* Corrected Monster Editor Arena ID storage to unsigned 16-bit, allowing IDs such as 300 without truncating the high byte.
+* Combined the Loot tab's partial Arena price and unknown byte into one 32-bit **Arena Price (unused)** field. Active fight costs are edited separately in Monster Arena Editor.
+* Protected unapplied Battle Script hex drafts during navigation.
+* Handled missing whole-monster Recovery files without an unhandled UI exception.
+* Corrected several Treasure Map names.
+* Corrected Debug Menu Auron unlock bindings and shared Overdrive-byte writes, preserving unknown battle, temple, and Al Bhed data during edits.
+* Fixed the Blitzball win counter width, numeric control ranges, and Chocobo seconds-reset write width.
+
 ## [0.4.2] - 2026-08-23
 
 - Made project switching prepare all fallible registry and metadata work before publishing the new active project.

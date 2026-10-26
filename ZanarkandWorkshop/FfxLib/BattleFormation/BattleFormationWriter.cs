@@ -15,6 +15,12 @@ public static class BattleFormationWriter
         IReadOnlyList<ushort> enemyIds,
         IReadOnlyList<FormationPosition> positions)
     {
+        if (source.PositionHeaderOffset == 0)
+        {
+            if (positions.Count != 0 || !enemyIds.SequenceEqual(source.EnemyIds))
+                throw new InvalidDataException("This script-only file has no editable formation tables.");
+            return (byte[])source.OriginalBytes.Clone();
+        }
         ValidateEnemyParty(enemyIds);
         int newMonsterCount = positions.Count(position =>
             position.Kind == FormationPositionKind.Monster);
@@ -94,6 +100,11 @@ public static class BattleFormationWriter
                 "Restore this formation from a clean master copy, then try adding or removing the monster again.");
 
         int oldTablesEnd = enemyRunStart + oldMonsterBytes;
+        if (source.EncounterOffset + 28 > enemyStart || header + 48 > enemyStart ||
+            (source.AtelLength > 0 && source.AtelOffset + source.AtelLength > enemyStart) ||
+            positions.Any(p => p.Kind != FormationPositionKind.Monster &&
+                p.Kind != FormationPositionKind.MonsterSecondary && p.FileOffset + PositionSize > enemyStart))
+            throw new InvalidDataException("This custom formation layout cannot be expanded safely. Enemy replacement is still available; no data was rewritten.");
         int newMonsterBytes = checked(newMonsterCount * PositionSize);
         int delta = checked((newMonsterCount - source.MonsterCount) * PositionSize * 2);
         byte[] output = new byte[checked(original.Length + delta)];

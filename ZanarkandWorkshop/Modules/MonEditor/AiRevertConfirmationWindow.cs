@@ -1,3 +1,4 @@
+using FFXProjectEditor.FfxLib.Atel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -11,7 +12,7 @@ internal sealed class AiRevertConfirmationWindow : Window
 {
     private AiRevertConfirmationWindow(string title, string explanation, string source, string revertLabel,
         string diskNotice = "Nothing is written to disk until you press Save in the monster editor.",
-        bool showSource = true)
+        bool showSource = true, bool cancelIsDefault = false)
     {
         Title = title;
         Width = 680;
@@ -24,6 +25,7 @@ internal sealed class AiRevertConfirmationWindow : Window
         var cancel = new Button
         {
             Content = "Cancel",
+            IsDefault = cancelIsDefault,
             Padding = new Thickness(12, 5)
         };
         var revert = new Button
@@ -34,12 +36,13 @@ internal sealed class AiRevertConfirmationWindow : Window
         };
         cancel.Click += (_, _) => Close(false);
         revert.Click += (_, _) => Close(true);
+        if (cancelIsDefault) Opened += (_, _) => cancel.Focus();
 
         var content = new StackPanel { Spacing = 14 };
         content.Children.Add(new TextBlock
             { Text = title, FontSize = 20, FontWeight = FontWeight.Bold });
         content.Children.Add(new TextBlock
-            { Text = explanation, TextWrapping = TextWrapping.Wrap, FontSize = 14 });
+            { Text = AtelDisplayNames.UserText(explanation), TextWrapping = TextWrapping.Wrap, FontSize = 14 });
         if (showSource)
         {
             content.Children.Add(new TextBlock { Text = "Source:", FontWeight = FontWeight.Bold });
@@ -78,8 +81,10 @@ internal sealed class AiRevertConfirmationWindow : Window
     }
 
     internal static Task<bool> Show(Window owner, string title, string explanation, string source, string revertLabel,
-        string diskNotice = "Nothing is written to disk until you press Save in the monster editor.") =>
-        new AiRevertConfirmationWindow(title, explanation, source, revertLabel, diskNotice).ShowDialog<bool>(owner);
+        string diskNotice = "Nothing is written to disk until you press Save in the monster editor.",
+        bool cancelIsDefault = false) =>
+        new AiRevertConfirmationWindow(title, explanation, source, revertLabel, diskNotice,
+            cancelIsDefault: cancelIsDefault).ShowDialog<bool>(owner);
 
     internal static Task<bool> ShowWithoutSource(Window owner, string title, string explanation, string revertLabel,
         string diskNotice) =>

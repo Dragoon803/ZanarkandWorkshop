@@ -1,5 +1,6 @@
 param(
-    [string]$Version = "0.4.2"
+    [ValidatePattern('^\d+\.\d+\.\d+(-[A-Za-z0-9.-]+)?$')]
+    [string]$Version = "0.5.0"
 )
 
 $ErrorActionPreference = "Stop"
@@ -8,6 +9,20 @@ $artifactsDirectory = Join-Path $repositoryRoot "artifacts"
 $packageName = "ZanarkandWorkshop-v$Version-win-x64"
 $publishDirectory = Join-Path $artifactsDirectory $packageName
 $archivePath = Join-Path $artifactsDirectory "$packageName.zip"
+$releaseNotesPath = Join-Path $repositoryRoot "RELEASE_NOTES_v$Version.md"
+
+if (-not (Test-Path -LiteralPath $releaseNotesPath -PathType Leaf)) {
+    throw "Release notes not found: $releaseNotesPath"
+}
+
+# Only replace this version's output inside the repository's artifacts folder.
+$artifactsRoot = [System.IO.Path]::GetFullPath($artifactsDirectory) + [System.IO.Path]::DirectorySeparatorChar
+foreach ($outputPath in @($publishDirectory, $archivePath)) {
+    $fullOutputPath = [System.IO.Path]::GetFullPath($outputPath)
+    if (-not $fullOutputPath.StartsWith($artifactsRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "Release output must stay inside $artifactsDirectory"
+    }
+}
 
 if (Test-Path -LiteralPath $publishDirectory) {
     Remove-Item -LiteralPath $publishDirectory -Recurse -Force
@@ -25,6 +40,7 @@ dotnet publish (Join-Path $repositoryRoot "ZanarkandWorkshop\ZanarkandWorkshop.c
     --self-contained true `
     -p:Version=$Version `
     -p:PublishSingleFile=true `
+    -p:IncludeAllContentForSelfExtract=true `
     -p:DebugType=None `
     -p:DebugSymbols=false `
     -o $publishDirectory
@@ -40,12 +56,7 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot "Readme.md") -Destination $pub
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "CHANGELOG.md") -Destination $publishDirectory
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "LICENSE") -Destination $publishDirectory
 Copy-Item -LiteralPath (Join-Path $repositoryRoot "NOTICE.md") -Destination $publishDirectory
-Copy-Item -LiteralPath (Join-Path $repositoryRoot "ReadmeAssets") `
-    -Destination (Join-Path $publishDirectory "ReadmeAssets") -Recurse
-$packagedBrandDirectory = Join-Path $publishDirectory "ZanarkandWorkshop\Assets"
-New-Item -ItemType Directory -Path $packagedBrandDirectory -Force | Out-Null
-Copy-Item -LiteralPath (Join-Path $repositoryRoot "ZanarkandWorkshop\Assets\ZanarkandWorkshop.png") `
-    -Destination $packagedBrandDirectory
+Copy-Item -LiteralPath $releaseNotesPath -Destination $publishDirectory
 
 Compress-Archive -Path (Join-Path $publishDirectory "*") -DestinationPath $archivePath
 

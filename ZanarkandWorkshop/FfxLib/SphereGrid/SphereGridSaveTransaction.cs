@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 
 namespace FFXProjectEditor.FfxLib.SphereGrid;
 
@@ -14,6 +15,9 @@ public static class SphereGridSaveTransaction
             throw new InvalidOperationException("Sphere Grid source paths are required for saving.");
 
         // Validate both buffers together before creating any files.
+        if (!File.ReadAllBytes(source.LayoutPath).SequenceEqual(source.OriginalLayoutBytes) ||
+            !File.ReadAllBytes(source.ContentPath).SequenceEqual(source.OriginalContentBytes))
+            throw new IOException("Sphere Grid files changed outside the editor. Reopen before saving; no external edits were overwritten.");
         SphereGridFile verified = SphereGridParser.Read(
             output.LayoutBytes,
             output.ContentBytes,

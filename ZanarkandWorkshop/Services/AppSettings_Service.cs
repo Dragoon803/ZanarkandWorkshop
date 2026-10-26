@@ -33,6 +33,7 @@ public sealed class EditorSettings
 
 public sealed class MonsterAiSettings
 {
+    public bool HideManualHex { get; set; }
     public bool HideStatements { get; set; }
     public bool HideInstructions { get; set; }
     public bool SuppressDeleteStatementWarning { get; set; }

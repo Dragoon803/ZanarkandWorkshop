@@ -7,7 +7,7 @@ using System.Globalization;
 
 namespace FFXProjectEditor.FfxLib.Atel;
 
-public sealed class AtelScriptDocument
+public sealed partial class AtelScriptDocument
 {
     public const int StaticHeaderLength = 0x38;
     public const int WorkerHeaderLength = 0x34;
@@ -52,16 +52,16 @@ public sealed class AtelScriptDocument
         }
         ApplyBattleWorkerMetadata(workers, BattleWorkerMappingBytes);
         Workers = workers;
-        if (declaredScriptCodeLength == 0 && ScriptCodeOffset > 0 && workers.Count > 0)
+        if (declaredScriptCodeLength == 0 && ScriptCodeOffset > 0 && workers.Any(w => w.FunctionOffsets.Any(o => o >= 0)))
         {
             declaredScriptCodeLength = InferMissingScriptCodeLength(bytes, ScriptCodeOffset, workers);
-            WriteInt32(bytes, 0x00, declaredScriptCodeLength);
+            // Infer the readable extent without repairing the user's stored header.
             RecoveredMissingCodeLength = true;
         }
         ScriptCodeLength = declaredScriptCodeLength;
         RequireRange(bytes, ScriptCodeOffset, ScriptCodeLength, "ATEL script code");
         Instructions = ParseInstructions(bytes, ScriptCodeOffset, ScriptCodeLength);
-        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant);
+        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant, Workers);
     }
 
     public static AtelScriptDocument Read(byte[] bytes)
@@ -87,7 +87,7 @@ public sealed class AtelScriptDocument
         Bytes = (byte[])replacement.Clone();
         Workers = validated.Workers;
         Instructions = ParseInstructions(Bytes, ScriptCodeOffset, ScriptCodeLength);
-        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant);
+        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant, Workers);
     }
 
     private static void ApplyBattleWorkerMetadata(IReadOnlyList<AtelWorker> workers, byte[]? mapping)
@@ -140,7 +140,7 @@ public sealed class AtelScriptDocument
     public void SetCommandNameResolver(Func<ushort, string?> resolver)
     {
         CommandNameResolver = resolver;
-        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant);
+        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant, Workers);
     }
 
     private string? ResolveFloatConstant(ushort index)
@@ -229,8 +229,17 @@ public sealed class AtelScriptDocument
             ?? throw new InvalidOperationException($"Worker w{workerIndex:X2} does not exist.");
         if (jumpIndex < 0 || jumpIndex >= worker.JumpOffsets.Count)
             throw new InvalidOperationException($"Jump j{jumpIndex:X2} does not exist in worker w{workerIndex:X2}.");
-        ValidateWorkerJumpDestination(workerIndex, destinationOffset);
-
+        int tableEnd = checked(worker.JumpTableOffset + worker.JumpCount * 4);
+        bool shared = Workers.Any(other =>
+            other.FunctionCount > 0 && RangesOverlap(worker.JumpTableOffset, tableEnd, other.FunctionTableOffset, checked(other.FunctionTableOffset + other.FunctionCount * 4)) ||
+            other.Index != workerIndex && other.JumpCount > 0 && RangesOverlap(worker.JumpTableOffset, tableEnd, other.JumpTableOffset, checked(other.JumpTableOffset + other.JumpCount * 4)));
+        if (shared)
+        {
+            int[] entries = worker.JumpOffsets.ToArray();
+            entries[jumpIndex] = destinationOffset;
+            AllocateWorkerTable(worker, entries, 0x0A, 0x24);
+            return;
+        }
         byte[] edited = (byte[])Bytes.Clone();
         int entryOffset = checked(worker.JumpTableOffset + jumpIndex * 4);
         RequireRange(edited, entryOffset, 4, $"worker w{workerIndex:X2} jump j{jumpIndex:X2}");
@@ -262,70 +271,11 @@ public sealed class AtelScriptDocument
 
     public int AddWorkerJump(int workerIndex, int destinationOffset)
     {
-        AtelWorker worker = Workers.FirstOrDefault(item => item.Index == workerIndex)
-            ?? throw new InvalidOperationException($"Worker w{workerIndex:X2} does not exist.");
-        if (worker.JumpCount == 0)
-        {
-            ValidateWorkerJumpDestination(workerIndex, destinationOffset);
-            byte[] allocated = new byte[checked(Bytes.Length + 4)];
-            Array.Copy(Bytes, allocated, Bytes.Length);
-            int tableOffset = Bytes.Length;
-            WriteInt32(allocated, tableOffset, destinationOffset);
-            WriteUInt16(allocated, worker.HeaderOffset + 0x0A, 1);
-            WriteInt32(allocated, worker.HeaderOffset + 0x24, tableOffset);
-            WriteInt32(allocated, 0x10, checked(ReadInt32(Bytes, 0x10) + 4));
-
-            AtelScriptDocument allocatedDocument = Read(allocated, BattleWorkerMappingBytes);
-            AtelWorker allocatedWorker = allocatedDocument.Workers.First(item => item.Index == workerIndex);
-            if (allocatedWorker.JumpCount != 1 || allocatedWorker.JumpTableOffset != tableOffset ||
-                allocatedWorker.JumpOffsets[0] != destinationOffset ||
-                ReadInt32(allocatedDocument.Bytes, 0x10) != checked(ReadInt32(Bytes, 0x10) + 4))
-                throw new InvalidOperationException(
-                    "The allocated ATEL jump table did not preserve its first destination.");
-            Bytes = allocatedDocument.Bytes;
-            ScriptCodeLength = allocatedDocument.ScriptCodeLength;
-            Workers = allocatedDocument.Workers;
-            Instructions = allocatedDocument.Instructions;
-            Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant);
-            return 0;
-        }
-        if (worker.JumpCount >= ushort.MaxValue)
-            throw new InvalidOperationException($"Worker w{workerIndex:X2}'s jump table cannot contain any more entries.");
-        ValidateWorkerJumpDestination(workerIndex, destinationOffset);
-
-        int tableLength = checked(worker.JumpCount * 4);
-        RequireRange(Bytes, worker.JumpTableOffset, tableLength, $"worker w{workerIndex:X2} jump table");
-        int insertionOffset = checked(worker.JumpTableOffset + tableLength);
-        bool overlapsAnotherTable = Workers.Where(item => item.Index != workerIndex).Any(item =>
-            (item.FunctionCount > 0 && RangesOverlap(worker.JumpTableOffset, insertionOffset,
-                item.FunctionTableOffset, checked(item.FunctionTableOffset + item.FunctionCount * 4))) ||
-            (item.JumpCount > 0 && RangesOverlap(worker.JumpTableOffset, insertionOffset,
-                item.JumpTableOffset, checked(item.JumpTableOffset + item.JumpCount * 4))));
-        if (overlapsAnotherTable)
-            throw new InvalidOperationException("This worker's jump table shares storage with another offset table, so it cannot be expanded safely.");
-
-        byte[] edited = new byte[checked(Bytes.Length + 4)];
-        Array.Copy(Bytes, 0, edited, 0, insertionOffset);
-        WriteInt32(edited, insertionOffset, destinationOffset);
-        Array.Copy(Bytes, insertionOffset, edited, insertionOffset + 4, Bytes.Length - insertionOffset);
-        RelocateAbsolutePointers(edited, insertionOffset, 4);
-
-        int relocatedHeaderOffset = RelocatedOffset(worker.HeaderOffset, insertionOffset, 4);
-        WriteUInt16(edited, relocatedHeaderOffset + 0x0A, checked((ushort)(worker.JumpCount + 1)));
-
-        AtelScriptDocument validated = Read(edited, BattleWorkerMappingBytes);
-        AtelWorker validatedWorker = validated.Workers.First(item => item.Index == workerIndex);
-        int newIndex = worker.JumpCount;
-        if (validatedWorker.JumpCount != worker.JumpCount + 1 ||
-            validatedWorker.JumpOffsets.Count <= newIndex || validatedWorker.JumpOffsets[newIndex] != destinationOffset)
-            throw new InvalidOperationException("The expanded ATEL jump table did not preserve the new entry.");
-
-        Bytes = validated.Bytes;
-        ScriptCodeLength = validated.ScriptCodeLength;
-        Workers = validated.Workers;
-        Instructions = validated.Instructions;
-        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant);
-        return newIndex;
+        var worker = Workers.First(w => w.Index == workerIndex);
+        if (worker.JumpCount == ushort.MaxValue) throw new InvalidOperationException("Jump count exceeds its storage field.");
+        var entries = worker.JumpOffsets.Append(destinationOffset).ToArray();
+        AllocateWorkerTable(worker, entries, 0x0A, 0x24);
+        return entries.Length - 1;
     }
 
     private void ValidateWorkerJumpDestination(int workerIndex, int destinationOffset)
@@ -353,13 +303,8 @@ public sealed class AtelScriptDocument
 
     public int GetWorkerIndexForCodeOffset(int scriptOffset)
     {
-        AtelWorker? owner = Workers
-            .Where(worker => worker.FunctionOffsets.Count > 0 && worker.FunctionOffsets.Min() <= scriptOffset)
-            .OrderByDescending(worker => worker.FunctionOffsets.Min())
-            .FirstOrDefault();
-        if (owner == null)
-            throw new InvalidOperationException($"Script offset 0x{scriptOffset:X4} is not inside a known worker function range.");
-        return owner.Index;
+        return Workers.Where(w => w.FunctionOffsets.Any(o => o >= 0 && o <= scriptOffset))
+            .OrderByDescending(w => w.FunctionOffsets.Where(o => o >= 0).Min()).FirstOrDefault()?.Index ?? -1;
     }
 
     public AtelStatement ReplaceStatementBytes(int statementOffset, byte[] replacement)
@@ -380,54 +325,8 @@ public sealed class AtelScriptDocument
     public AtelStatement InsertStatementBytes(int insertionOffset, byte[] insertedBytes,
         bool preserveFunctionEntryAtInsertion = false)
     {
-        if (insertedBytes == null || insertedBytes.Length == 0)
-            throw new InvalidOperationException("The copied statement is empty.");
-        if (insertionOffset < 0 || insertionOffset > ScriptCodeLength ||
-            (insertionOffset < ScriptCodeLength && Instructions.All(item => item.Offset != insertionOffset)))
-            throw new InvalidOperationException($"Insertion offset 0x{insertionOffset:X4} is not an instruction boundary.");
-
-        int oldCodeEnd = checked(ScriptCodeOffset + ScriptCodeLength);
-        int nextDataOffset = Workers.Select(worker => worker.SharedDataOffset)
-            .Where(offset => offset >= oldCodeEnd).DefaultIfEmpty(Bytes.Length).Min();
-        int availablePadding = nextDataOffset - oldCodeEnd;
-        if (Bytes.Skip(oldCodeEnd).Take(availablePadding).Any(value => value != 0))
-            throw new InvalidOperationException("The bytes after the script are not empty padding, so this insertion was refused.");
-
-        int relocationAmount = insertedBytes.Length <= availablePadding
-            ? 0
-            : checked((insertedBytes.Length - availablePadding + 0x0F) & ~0x0F);
-        int relocatedDataOffset = checked(nextDataOffset + relocationAmount);
-        byte[] edited = new byte[checked(Bytes.Length + relocationAmount)];
-        int insertionFileOffset = checked(ScriptCodeOffset + insertionOffset);
-        Array.Copy(Bytes, 0, edited, 0, insertionFileOffset);
-        Array.Copy(insertedBytes, 0, edited, insertionFileOffset, insertedBytes.Length);
-        Array.Copy(Bytes, insertionFileOffset, edited, insertionFileOffset + insertedBytes.Length,
-            ScriptCodeLength - insertionOffset);
-        Array.Copy(Bytes, nextDataOffset, edited, relocatedDataOffset, Bytes.Length - nextDataOffset);
-        WriteInt32(edited, 0x00, checked(ScriptCodeLength + insertedBytes.Length));
-
-        if (relocationAmount > 0)
-            RelocateAbsolutePointers(edited, nextDataOffset, relocationAmount);
-
-        foreach (AtelWorker worker in Workers)
-        {
-            ShiftOffsetTable(edited, RelocatedOffset(worker.FunctionTableOffset, nextDataOffset, relocationAmount),
-                worker.FunctionOffsets, insertionOffset, insertedBytes.Length, preserveFunctionEntryAtInsertion);
-            ShiftOffsetTable(edited, RelocatedOffset(worker.JumpTableOffset, nextDataOffset, relocationAmount),
-                worker.JumpOffsets, insertionOffset, insertedBytes.Length);
-        }
-
-        AtelScriptDocument validated = Read(edited);
-        if (validated.ScriptCodeOffset != ScriptCodeOffset || validated.WorkerCount != WorkerCount ||
-            validated.ScriptCodeLength != ScriptCodeLength + insertedBytes.Length)
-            throw new InvalidOperationException("The rebuilt ATEL structure did not preserve its required header layout.");
-        Bytes = validated.Bytes;
-        ScriptCodeLength = validated.ScriptCodeLength;
-        Workers = validated.Workers;
-        Instructions = validated.Instructions;
-        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant);
-        return Statements.FirstOrDefault(item => item.Offset == insertionOffset)
-            ?? throw new InvalidOperationException("The inserted bytes did not decode as a complete statement.");
+        RewriteCode(insertionOffset, insertionOffset, insertedBytes, preserveFunctionEntryAtInsertion);
+        return Statements.First(item => item.Offset <= insertionOffset && item.Offset + item.ByteLength > insertionOffset);
     }
 
     public AtelStatement InsertStatementRangeBytes(int insertionOffset, byte[] insertedBytes,
@@ -468,8 +367,7 @@ public sealed class AtelScriptDocument
                 }
                 catch (InvalidOperationException) when (preserveUnresolvedBranchIndices)
                 {
-                    // Keep the source operand in the portable bytes. The caller has explicitly
-                    // accepted that this unresolved branch will require manual correction.
+                    staged.ReplaceInstructionOperand(checked(insertionOffset + branch.RelativeInstructionOffset), UnresolvedJump);
                     continue;
                 }
                 remappedJumpIndices.Add(branch.RelativeDestinationOffset, jumpIndex);
@@ -484,7 +382,7 @@ public sealed class AtelScriptDocument
         Workers = staged.Workers;
         Instructions = staged.Instructions;
         Statements = staged.Statements;
-        return Statements.FirstOrDefault(item => item.Offset == insertionOffset)
+        return Statements.FirstOrDefault(item => item.Offset <= insertionOffset && item.Offset + item.ByteLength > insertionOffset)
             ?? throw new InvalidOperationException("The inserted bytes did not decode as a complete statement.");
     }
 
@@ -530,7 +428,7 @@ public sealed class AtelScriptDocument
                 }
                 catch (InvalidOperationException) when (preserveUnresolvedBranchIndices)
                 {
-                    // Preserve the original jump operand for manual correction.
+                    staged.ReplaceInstructionOperand(checked(replacementStart + branch.RelativeInstructionOffset), UnresolvedJump);
                     continue;
                 }
                 remappedJumpIndices.Add(branch.RelativeDestinationOffset, jumpIndex);
@@ -544,7 +442,7 @@ public sealed class AtelScriptDocument
         Workers = staged.Workers;
         Instructions = staged.Instructions;
         Statements = staged.Statements;
-        return Statements.FirstOrDefault(item => item.Offset == replacementStart)
+        return Statements.FirstOrDefault(item => item.Offset <= replacementStart && item.Offset + item.ByteLength > replacementStart)
             ?? throw new InvalidOperationException("The replacement bytes did not decode as complete Battle Logic.");
     }
 
@@ -592,12 +490,8 @@ public sealed class AtelScriptDocument
                         .FirstOrDefault(index => !usedIndices.Contains((ushort)index), -1);
                     if (unused < 0)
                     {
-                        if (preserveUnresolvedFloatIndices)
-                            continue;
-                        throw new InvalidOperationException(
-                            $"No matching or unused destination float entry is available for " +
-                            $"{BitConverter.Int32BitsToSingle(reference.ValueBits).ToString(CultureInfo.InvariantCulture)}. " +
-                            "The paste was not applied.");
+                        unused = staged.AddFloatConstant(0, BitConverter.Int32BitsToSingle(reference.ValueBits));
+                        floatCount = staged.Workers.Min(w => w.FloatConstantCount);
                     }
                     destinationIndex = checked((ushort)unused);
                     staged.ReplaceFloatConstant(destinationIndex,
@@ -616,170 +510,18 @@ public sealed class AtelScriptDocument
 
     private void ReplaceStatementRangeCore(int replacementStart, int replacementEnd, byte[] replacementBytes,
         bool allowUnsafeDestinationEntries)
-    {
-        if (replacementStart < 0 || replacementEnd <= replacementStart ||
-            replacementEnd > ScriptCodeLength)
-            throw new InvalidOperationException("The destination Battle Logic range is invalid.");
-        if (Instructions.All(item => item.Offset != replacementStart) ||
-            replacementEnd < ScriptCodeLength && Instructions.All(item => item.Offset != replacementEnd))
-            throw new InvalidOperationException("The destination range must begin and end on instruction boundaries.");
-
-        bool hasInteriorEntries = Workers.Any(worker =>
-            worker.FunctionOffsets.Any(offset => offset > replacementStart && offset < replacementEnd) ||
-            worker.JumpOffsets.Any(offset => offset > replacementStart && offset < replacementEnd));
-
-        foreach (AtelWorker worker in Workers)
-        {
-            if (!allowUnsafeDestinationEntries &&
-                worker.FunctionOffsets.Any(offset => offset > replacementStart && offset < replacementEnd))
-                throw new InvalidOperationException(
-                    "The destination crosses a function entry and cannot be replaced as one range.");
-            if (!allowUnsafeDestinationEntries &&
-                worker.JumpOffsets.Any(offset => offset > replacementStart && offset < replacementEnd))
-                throw new InvalidOperationException(
-                    "A jump targets the middle of the destination range. Include logic beginning at that jump destination or choose a smaller range.");
-        }
-
-        int removedLength = replacementEnd - replacementStart;
-        int delta = checked(replacementBytes.Length - removedLength);
-        Dictionary<int, int> interiorEntryRemaps = allowUnsafeDestinationEntries && hasInteriorEntries
-            ? BuildInteriorEntryRemaps(replacementStart, replacementEnd, replacementBytes)
-            : [];
-        int oldCodeEnd = checked(ScriptCodeOffset + ScriptCodeLength);
-        int nextDataOffset = Workers.Select(worker => worker.SharedDataOffset)
-            .Where(offset => offset >= oldCodeEnd).DefaultIfEmpty(Bytes.Length).Min();
-        int availablePadding = nextDataOffset - oldCodeEnd;
-        if (Bytes.Skip(oldCodeEnd).Take(availablePadding).Any(value => value != 0))
-            throw new InvalidOperationException(
-                "The bytes after the script are not empty padding, so this replacement was refused.");
-
-        int additionalBytes = Math.Max(0, delta - availablePadding);
-        int relocationAmount = additionalBytes == 0 ? 0 : checked((additionalBytes + 0x0F) & ~0x0F);
-        int relocatedDataOffset = checked(nextDataOffset + relocationAmount);
-        byte[] edited = new byte[checked(Bytes.Length + relocationAmount)];
-        int replacementFileOffset = checked(ScriptCodeOffset + replacementStart);
-        Array.Copy(Bytes, 0, edited, 0, replacementFileOffset);
-        Array.Copy(replacementBytes, 0, edited, replacementFileOffset, replacementBytes.Length);
-        int trailingLength = ScriptCodeLength - replacementEnd;
-        Array.Copy(Bytes, ScriptCodeOffset + replacementEnd, edited,
-            replacementFileOffset + replacementBytes.Length, trailingLength);
-        Array.Copy(Bytes, nextDataOffset, edited, relocatedDataOffset, Bytes.Length - nextDataOffset);
-        int newCodeEnd = checked(oldCodeEnd + delta);
-        if (newCodeEnd < relocatedDataOffset)
-            Array.Clear(edited, newCodeEnd, relocatedDataOffset - newCodeEnd);
-        WriteInt32(edited, 0x00, checked(ScriptCodeLength + delta));
-
-        if (relocationAmount > 0)
-            RelocateAbsolutePointers(edited, nextDataOffset, relocationAmount);
-
-        foreach (AtelWorker worker in Workers)
-        {
-            ReplaceRangeOffsets(edited,
-                RelocatedOffset(worker.FunctionTableOffset, nextDataOffset, relocationAmount),
-                worker.FunctionOffsets, replacementStart, replacementEnd, delta,
-                allowUnsafeDestinationEntries, interiorEntryRemaps);
-            ReplaceRangeOffsets(edited,
-                RelocatedOffset(worker.JumpTableOffset, nextDataOffset, relocationAmount),
-                worker.JumpOffsets, replacementStart, replacementEnd, delta,
-                allowUnsafeDestinationEntries, interiorEntryRemaps);
-        }
-
-        AtelScriptDocument validated = Read(edited, BattleWorkerMappingBytes);
-        if (validated.ScriptCodeOffset != ScriptCodeOffset || validated.WorkerCount != WorkerCount ||
-            validated.ScriptCodeLength != ScriptCodeLength + delta)
-            throw new InvalidOperationException(
-                "The rebuilt ATEL structure did not preserve its required header layout.");
-        Bytes = validated.Bytes;
-        ScriptCodeLength = validated.ScriptCodeLength;
-        Workers = validated.Workers;
-        Instructions = validated.Instructions;
-        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant);
-    }
+    { RewriteCode(replacementStart, replacementEnd, replacementBytes); }
 
     public int DeleteStatement(int statementOffset)
     {
-        AtelStatement statement = Statements.FirstOrDefault(item => item.Offset == statementOffset)
-            ?? throw new InvalidOperationException($"No statement starts at script offset 0x{statementOffset:X4}.");
-        AtelInstruction? returnInstruction =
-            statement.Instructions.FirstOrDefault(instruction => instruction.Opcode == 0x3C);
-        if (returnInstruction != null)
-        {
-            int editableLength = returnInstruction.Offset - statement.Offset;
-            if (editableLength == 0)
-                throw new InvalidOperationException(
-                    "This statement contains only RETURN. RETURN ends the current function and is protected.");
-            return DeleteInstructionRange(statement.Offset, returnInstruction.Offset,
-                preserveEntryAtStart: true);
-        }
-
-        return DeleteInstructionRange(statement.Offset,
-            checked(statement.Offset + statement.ByteLength));
+        var statement = Statements.First(item => item.Offset == statementOffset);
+        return DeleteInstructionRange(statement.Offset, statement.Offset + statement.ByteLength);
     }
 
-    public int DeleteInstructionRange(int deletionStart, int deletionEnd,
-        bool preserveEntryAtStart = false)
+    public int DeleteInstructionRange(int deletionStart, int deletionEnd, bool preserveEntryAtStart = false)
     {
-        if (deletionStart < 0 || deletionEnd <= deletionStart || deletionEnd > ScriptCodeLength)
-            throw new InvalidOperationException("The instruction range selected for deletion is invalid.");
-        if (Instructions.All(item => item.Offset != deletionStart) ||
-            deletionEnd < ScriptCodeLength && Instructions.All(item => item.Offset != deletionEnd))
-            throw new InvalidOperationException(
-                "Deletion must begin and end on complete Script Instruction boundaries.");
-
-        AtelInstruction[] removedInstructions = Instructions
-            .Where(item => item.Offset >= deletionStart && item.Offset < deletionEnd).ToArray();
-        if (removedInstructions.Length == 0 ||
-            removedInstructions[^1].Offset + removedInstructions[^1].Bytes.Length != deletionEnd)
-            throw new InvalidOperationException(
-                "Deletion must contain one or more complete Script Instructions.");
-        if (removedInstructions.Any(item => item.Opcode == 0x3C))
-            throw new InvalidOperationException(
-                "RETURN (3C) ends the current function and cannot be deleted.");
-        AtelInstruction? protectedTerminator = removedInstructions.FirstOrDefault(item =>
-            item.Opcode is 0x34 or 0x40 or 0x54);
-        if (protectedTerminator != null)
-            throw new InvalidOperationException(
-                $"{protectedTerminator.OpcodeName} ends control flow and cannot be deleted safely.");
-
-        foreach (AtelWorker worker in Workers)
-        {
-            if (worker.FunctionOffsets.Any(offset =>
-                    offset > deletionStart && offset < deletionEnd ||
-                    !preserveEntryAtStart && offset == deletionStart))
-                throw new InvalidOperationException("This statement is a function entry point and cannot be deleted safely.");
-            if (worker.JumpOffsets.Any(offset =>
-                    offset > deletionStart && offset < deletionEnd ||
-                    !preserveEntryAtStart && offset == deletionStart))
-                throw new InvalidOperationException("This statement is a jump destination and cannot be deleted safely.");
-        }
-
-        int removedLength = deletionEnd - deletionStart;
-        byte[] edited = (byte[])Bytes.Clone();
-        int deletionFileOffset = checked(ScriptCodeOffset + deletionStart);
-        int oldCodeEnd = checked(ScriptCodeOffset + ScriptCodeLength);
-        int trailingCodeLength = checked(ScriptCodeLength - deletionEnd);
-        Array.Copy(edited, deletionFileOffset + removedLength, edited, deletionFileOffset, trailingCodeLength);
-        Array.Clear(edited, oldCodeEnd - removedLength, removedLength);
-        WriteInt32(edited, 0x00, checked(ScriptCodeLength - removedLength));
-
-        foreach (AtelWorker worker in Workers)
-        {
-            ShiftOffsetTableForDeletion(edited, worker.FunctionTableOffset, worker.FunctionOffsets,
-                deletionEnd, removedLength);
-            ShiftOffsetTableForDeletion(edited, worker.JumpTableOffset, worker.JumpOffsets,
-                deletionEnd, removedLength);
-        }
-
-        AtelScriptDocument validated = Read(edited, BattleWorkerMappingBytes);
-        if (validated.ScriptCodeOffset != ScriptCodeOffset || validated.WorkerCount != WorkerCount ||
-            validated.ScriptCodeLength != ScriptCodeLength - removedLength)
-            throw new InvalidOperationException("The rebuilt ATEL structure did not preserve its required header layout.");
-        Bytes = validated.Bytes;
-        ScriptCodeLength = validated.ScriptCodeLength;
-        Workers = validated.Workers;
-        Instructions = validated.Instructions;
-        Statements = AtelDecompiler.Translate(Instructions, CommandNameResolver, ResolveFloatConstant);
-        return removedLength;
+        RewriteCode(deletionStart, deletionEnd, []);
+        return deletionEnd - deletionStart;
     }
 
     private void RelocateAbsolutePointers(byte[] bytes, int oldDataOffset, int amount)
@@ -1103,11 +845,12 @@ public sealed record AtelInstruction(int Offset, byte Opcode, byte[] Bytes) : IN
     }
     public string Translation { get; internal set; } = "";
     public string SemanticOperandDisplay { get; internal set; } = "";
+    public bool IsCommandOperand { get; internal set; }
     public bool HasOperand => Bytes.Length == 3;
     public ushort Operand => HasOperand ? (ushort)(Bytes[1] | Bytes[2] << 8) : (ushort)0;
     public string OpcodeName => AtelOpcodeNames.GetName(Opcode);
     public string OperandDisplay => HasOperand ? $"0x{Operand:X4} ({Operand})" : "—";
-    public string Display => $"{Offset:X4}  {string.Join(' ', Bytes.Select(b => b.ToString("X2")))}  {OpcodeName}{(HasOperand ? $"  operand={OperandDisplay}" : "")}  →  {Translation}";
+    public string Display => $"{Offset:X4}  {string.Join(' ', Bytes.Select(b => b.ToString("X2")))}  {OpcodeName}{(HasOperand ? $"  operand={OperandDisplay}" : "")}  →  {AtelDisplayNames.UserText(Translation)}";
     public string CompactDisplay => $"{Offset:X4}  {string.Join(' ', Bytes.Select(b => b.ToString("X2"))),-8}  {OpcodeName,-18}{(HasOperand ? $"operand={(string.IsNullOrEmpty(SemanticOperandDisplay) ? OperandDisplay : SemanticOperandDisplay)}" : "")}";
     public string OffsetDisplay => $"{Offset:X4}  ";
     public string FirstByteDisplay => Bytes[0].ToString("X2");
@@ -1122,9 +865,9 @@ public sealed record AtelInstruction(int Offset, byte Opcode, byte[] Bytes) : IN
     }
     public string CompactSemanticDisplay =>
         $"{OpcodeName,-18}{(HasOperand ? $"operand={(string.IsNullOrEmpty(SemanticOperandDisplay) ? OperandDisplay : SemanticOperandDisplay)}" : "")}";
-    public string ChangeSemanticPrefix => string.IsNullOrEmpty(_changeSemanticToken) ? CompactSemanticDisplay : _changeSemanticPrefix;
-    public string ChangeSemanticToken => _changeSemanticToken;
-    public string ChangeSemanticSuffix => _changeSemanticSuffix;
+    public string ChangeSemanticPrefix => AtelDisplayNames.UserText(string.IsNullOrEmpty(_changeSemanticToken) ? CompactSemanticDisplay : _changeSemanticPrefix);
+    public string ChangeSemanticToken => AtelDisplayNames.UserText(_changeSemanticToken);
+    public string ChangeSemanticSuffix => AtelDisplayNames.UserText(_changeSemanticSuffix);
     internal void SetChangeSemanticToken(string? token)
     {
         string display = CompactSemanticDisplay;
@@ -1172,9 +915,9 @@ public sealed record AtelStatement : INotifyPropertyChanged
     }
     public IReadOnlyList<AtelInstruction> Instructions { get; }
     public string Translation { get; }
-    public string ChangeTranslationPrefix => string.IsNullOrEmpty(_changeTranslationToken) ? Translation : _changeTranslationPrefix;
-    public string ChangeTranslationToken => _changeTranslationToken;
-    public string ChangeTranslationSuffix => _changeTranslationSuffix;
+    public string ChangeTranslationPrefix => AtelDisplayNames.Translation(string.IsNullOrEmpty(_changeTranslationToken) ? Translation : _changeTranslationPrefix);
+    public string ChangeTranslationToken => AtelDisplayNames.Translation(_changeTranslationToken);
+    public string ChangeTranslationSuffix => AtelDisplayNames.Translation(_changeTranslationSuffix);
     internal void SetChangeTranslationToken(string? token)
     {
         int index = string.IsNullOrEmpty(token) ? -1 : Translation.IndexOf(token, StringComparison.Ordinal);
@@ -1188,7 +931,7 @@ public sealed record AtelStatement : INotifyPropertyChanged
     public int Offset => Instructions[0].Offset;
     public int ByteLength => Instructions.Sum(i => i.Bytes.Length);
     public string BytesDisplay => string.Join(' ', Instructions.SelectMany(i => i.Bytes).Select(b => b.ToString("X2")));
-    public string Display => $"{Offset:X4}  {BytesDisplay,-34}  {Translation}";
+    public string Display => $"{Offset:X4}  {BytesDisplay,-34}  {AtelDisplayNames.UserText(Translation)}";
     public string OffsetDisplay => $"{Offset:X4}  ";
     public string FirstByteDisplay => Instructions[0].Bytes[0].ToString("X2");
     public string RemainingBytesDisplay
@@ -1206,7 +949,7 @@ public sealed record AtelStatement : INotifyPropertyChanged
         {
             string remainingBytes = string.Join(' ', Instructions.SelectMany(i => i.Bytes).Skip(1).Select(b => b.ToString("X2")));
             string byteField = string.IsNullOrEmpty(remainingBytes) ? "" : $" {remainingBytes}";
-            return $"{byteField,-32}  {Translation}";
+            return $"{byteField,-32}  {AtelDisplayNames.UserText(Translation)}";
         }
     }
 
@@ -1246,7 +989,7 @@ public sealed class AtelWorker
         get
         {
             string parserMetadata = BattleWorkerType.HasValue
-                ? $"Battle, Type={BattleWorkerTypeName(BattleWorkerType.Value)} [{BattleWorkerType.Value:X2}h]" +
+                ? $"Battle, Type={AtelDisplayNames.Routine(BattleWorkerTypeName(BattleWorkerType.Value))} [{BattleWorkerType.Value:X2}h]" +
                   (PurposeSlot.HasValue ? $", PurposeSlot={BattleWorkerSlotName(PurposeSlot.Value)} [{PurposeSlot.Value:X2}h]" : "")
                 : $"type={EventType:X2}";
             return $"w{Index:X2}: {parserMetadata}, functions={FunctionCount}, jumps={JumpCount}, vars={VariableCount}, private=0x{PrivateDataOffset:X}/0x{PrivateDataLength:X}";

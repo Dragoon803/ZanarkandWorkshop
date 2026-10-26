@@ -46,9 +46,51 @@ public partial class SphereGridEditor_DataModel : ObservableObject
     private EditSnapshot? _dragStartSnapshot;
     private int _dragNodeIndex = -1;
     private int _lastFindIndex = -1;
+    public SphereGridVisualWidths VisualWidths => SphereGridGameProfile.VisualWidths;
+    public SphereGridLinkAnalysis? LinkAnalysis { get; private set; }
+    public string LinkPointDetails => LinkAnalysis?.Details ?? "No grid loaded.";
+    public string LinkPointTip => LinkAnalysis is not { } analysis ? "No grid loaded." :
+        "FFX allows 4,096 link points. Straight links use 2; curved links use 4–8.\n" +
+        "The estimate uses this grid's current node types. Existing saves may use different types.\n" +
+        (analysis.PredictedPoints > 4096
+            ? "Over the limit: shorten curves, change anchors, or remove links."
+            : analysis.PredictedPoints is null
+                ? "Some links could not be calculated. Select them for details."
+                : analysis.PossibleNodeTypeMaximum > 4096
+                    ? "Changing node types could put this grid over the limit."
+                    : "Changing node types can change the point cost.");
+    public string CompactLinkPointText => $"Link Points: {LinkPointValue}";
+    public string LinkPointValue => LinkAnalysis is null ? "— / 4,096" :
+        LinkAnalysis.PredictedPoints is int points ? $"{points:N0} / 4,096" :
+        $"{LinkAnalysis.MinimumPoints:N0}–{LinkAnalysis.MaximumPoints:N0} / 4,096 (unresolved)";
+    public string LinkPointValueColor => LinkAnalysis?.PredictedPoints > 4096 ? "#EF7777" :
+        LinkAnalysis?.PossibleNodeTypeMaximum > 4096 ? "#E6B566" : "#EEEEEE";
+    public string SelectedLinkValueText => $"Link Cost: {SelectedLinkCostValue}";
+    public string SelectedLinkCostValue
+    {
+        get
+        {
+            if (!HasSelectedExperimentalLink) return "—";
+            int index = (int)SelectedExperimentalLinkIndex;
+            int? points = LinkAnalysis?.Links.FirstOrDefault(link => link.LinkIndex == index)?.Shape.PointCount;
+            return points is int count ? count.ToString() : "unresolved";
+        }
+    }
+    public string SelectedLinkPointDetails => HasSelectedExperimentalLink
+        ? LinkAnalysis?.DescribeLink((int)SelectedExperimentalLinkIndex) ?? "" : "Select a link to inspect its point cost.";
 
-    public IReadOnlyList<SphereGridNodeTypeInfo> NodeTypeOptions =>
-        SphereGridNodeTypes.All;
+    public IReadOnlyList<SphereGridNodeTypeInfo> NodeTypeOptions { get; } = BuildNodeTypeOptions();
+    private static IReadOnlyList<SphereGridNodeTypeInfo> BuildNodeTypeOptions()
+    {
+        var names = FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.Commands(Project_Service.Instance.ProjectPath, "command.bin", true);
+        var vanilla = FFXProjectEditor.FfxLib.Dictionaries.CommandCharacter_Dictionary.Instance;
+        return SphereGridNodeTypes.All.Select(node =>
+        {
+            var match = vanilla.FirstOrDefault(p => string.Equals(p.Value, node.Name, StringComparison.OrdinalIgnoreCase));
+            return node.Category is SphereGridNodeCategory.Skill or SphereGridNodeCategory.Special or SphereGridNodeCategory.WhiteMagic or SphereGridNodeCategory.BlackMagic
+                && match.Value != null && names.TryGetValue(match.Key, out var name) ? node with { Name = name } : node;
+        }).OrderBy(n => n.Id != 1).ThenBy(n => n.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(n => n.Id).ToArray();
+    }
 
     public IReadOnlyList<SphereGridCharacter> CharacterOptions { get; } =
         Enum.GetValues<SphereGridCharacter>()
@@ -109,33 +151,30 @@ public partial class SphereGridEditor_DataModel : ObservableObject
         SphereGridValidator.GetGameCompatibleLinkLimit(SelectedGrid);
     public bool CanCreateExperimentalLink => Graph is not null &&
         Graph.File.Links.Count < CurrentGameCompatibleLinkLimit;
-    public string NodeCapacityText => Graph is null ? "Nodes: 0 / 860" :
-        $"Nodes: {Graph.File.Nodes.Count} / {SphereGridValidator.MaximumGameCompatibleNodes:N0}";
-    public string LinkCapacityText => Graph is null ? "Links: 0" :
-        $"Links: {Graph.File.Links.Count} / {CurrentGameCompatibleLinkLimit}";
+    public string NodeCapacityValue => $"{Graph?.File.Nodes.Count ?? 0:N0} / {SphereGridValidator.MaximumGameCompatibleNodes:N0}";
+    public string NodeCapacityText => $"Nodes: {NodeCapacityValue}";
+    public string LinkCapacityValue => $"{Graph?.File.Links.Count ?? 0:N0} / {CurrentGameCompatibleLinkLimit:N0}";
+    public string LinkCapacityText => $"Links: {LinkCapacityValue}";
     public string LinkPointBudgetText
     {
         get
         {
             if (Graph is null)
                 return "Link Points: 0 / 4,096";
-            SphereGridLinkPointBudget budget =
-                SphereGridLinkPointBudget.Calculate(Graph.File.Links);
-            return budget.MinimumPoints == budget.MaximumPoints
-                ? $"Link Points: {budget.MinimumPoints:N0} / {SphereGridLinkPointBudget.Capacity:N0}"
-                : $"Link Points: {budget.MinimumPoints:N0}-{budget.MaximumPoints:N0} / " +
-                  $"{SphereGridLinkPointBudget.Capacity:N0} (diagnostic)";
+            return LinkAnalysis?.Summary ?? "Link points unavailable";
         }
     }
-    public string SelectedNodeConnectionText
+    public string SelectedNodeConnectionText => SelectedNode is null ? "" :
+        $"Node #{SelectedNode.Index} Connections: {SelectedNodeConnectionValue}";
+    public string SelectedNodeConnectionValue
     {
         get
         {
             if (Graph is null || SelectedNode is null)
-                return $"Selected Node Connections: - / {SphereGridValidator.MaximumUsableLinksPerNode}";
+                return $"- / {SphereGridValidator.MaximumUsableLinksPerNode}";
             int count = Graph.File.Links.Count(link =>
                 link.NodeAIndex == SelectedNode.Index || link.NodeBIndex == SelectedNode.Index);
-            return $"Selected Node Connections: {count} / {SphereGridValidator.MaximumUsableLinksPerNode}";
+            return $"{count} / {SphereGridValidator.MaximumUsableLinksPerNode}";
         }
     }
 
@@ -335,7 +374,9 @@ public partial class SphereGridEditor_DataModel : ObservableObject
             _sessions.Add(kind, session);
         }
 
+        bool sameGraph = ReferenceEquals(Graph, session.Graph);
         Graph = session.Graph;
+        if (sameGraph) RefreshLinkAnalysis();
         ColorOverrides =
             new Dictionary<int, SphereGridCharacter>(session.ColorOverrides);
         IsDirty = session.DirtyNodes.Count > 0 || session.DirtyLinks.Count > 0;
@@ -794,6 +835,8 @@ public partial class SphereGridEditor_DataModel : ObservableObject
             session.SourceFile, session.Graph.File.Clusters, session.Graph.File.Nodes, session.Graph.File.Links);
         SphereGridFileSet targetFiles = SphereGridFileSet.FromDirectory(
             Path.Combine(masterPath, "jppc", "menu", "abmap"), SelectedGrid);
+        FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(session.SourceFile.LayoutPath, targetFiles.LayoutPath, session.SourceFile.OriginalLayoutBytes);
+        FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(session.SourceFile.ContentPath, targetFiles.ContentPath, session.SourceFile.OriginalContentBytes);
         SphereGridFile targetSource = SphereGridParser.Read(targetFiles);
         _ = SphereGridSaveTransaction.Save(targetSource, output);
         SphereGridColorMetadata.Save(metadataPath, SelectedGrid, session.ColorOverrides);
@@ -832,10 +875,11 @@ public partial class SphereGridEditor_DataModel : ObservableObject
     partial void OnSelectedNodeChanged(SphereGridNode? value)
     {
         OnPropertyChanged(nameof(SelectedNodeConnectionText));
+        OnPropertyChanged(nameof(SelectedNodeConnectionValue));
         if (value is not null)
         {
             _updatingNodeControls = true;
-            PendingNodeType = value.TypeInfo;
+            PendingNodeType = NodeTypeOptions.FirstOrDefault(n => n.Id == value.TypeInfo.Id) ?? value.TypeInfo;
             PendingCharacter = GetEffectiveCharacter(value.Index);
             _updatingCoordinateControls = true;
             PendingX = value.X;
@@ -879,18 +923,38 @@ public partial class SphereGridEditor_DataModel : ObservableObject
     {
         OnPropertyChanged(nameof(CurrentGameCompatibleLinkLimit));
         OnPropertyChanged(nameof(LinkCapacityText));
+        OnPropertyChanged(nameof(LinkCapacityValue));
         OnPropertyChanged(nameof(CanAddExperimentalLink));
         OnPropertyChanged(nameof(CanCreateExperimentalLink));
     }
 
     partial void OnGraphChanged(SphereGridGraph? value)
     {
+        RefreshLinkAnalysis();
         OnPropertyChanged(nameof(CreateNodeInstruction));
         OnPropertyChanged(nameof(CanAddExperimentalNode));
         OnPropertyChanged(nameof(NodeCapacityText));
+        OnPropertyChanged(nameof(NodeCapacityValue));
         OnPropertyChanged(nameof(LinkCapacityText));
+        OnPropertyChanged(nameof(LinkCapacityValue));
         OnPropertyChanged(nameof(LinkPointBudgetText));
         OnPropertyChanged(nameof(SelectedNodeConnectionText));
+        OnPropertyChanged(nameof(SelectedNodeConnectionValue));
+    }
+
+    private void RefreshLinkAnalysis()
+    {
+        LinkAnalysis = Graph is null ? null : new SphereGridLinkAnalysis(Graph.File, VisualWidths);
+        OnPropertyChanged(nameof(LinkAnalysis));
+        OnPropertyChanged(nameof(LinkPointBudgetText));
+        OnPropertyChanged(nameof(LinkPointDetails));
+        OnPropertyChanged(nameof(LinkPointTip));
+        OnPropertyChanged(nameof(CompactLinkPointText));
+        OnPropertyChanged(nameof(LinkPointValue));
+        OnPropertyChanged(nameof(LinkPointValueColor));
+        OnPropertyChanged(nameof(SelectedLinkPointDetails));
+        OnPropertyChanged(nameof(SelectedLinkValueText));
+        OnPropertyChanged(nameof(SelectedLinkCostValue));
     }
 
     partial void OnFindNodeTypeChanged(SphereGridNodeTypeInfo? value)
@@ -939,6 +1003,9 @@ public partial class SphereGridEditor_DataModel : ObservableObject
 
     partial void OnSelectedExperimentalLinkIndexChanged(decimal value)
     {
+        OnPropertyChanged(nameof(SelectedLinkPointDetails));
+        OnPropertyChanged(nameof(SelectedLinkValueText));
+        OnPropertyChanged(nameof(SelectedLinkCostValue));
         OnPropertyChanged(nameof(SelectedLinkNumber));
         OnPropertyChanged(nameof(HighlightedExperimentalLinkIndex));
         if (!_updatingLinkControls)
@@ -950,6 +1017,9 @@ public partial class SphereGridEditor_DataModel : ObservableObject
 
     partial void OnHasSelectedExperimentalLinkChanged(bool value)
     {
+        OnPropertyChanged(nameof(SelectedLinkPointDetails));
+        OnPropertyChanged(nameof(SelectedLinkValueText));
+        OnPropertyChanged(nameof(SelectedLinkCostValue));
         OnPropertyChanged(nameof(SelectedLinkNumber));
         OnPropertyChanged(nameof(HighlightedExperimentalLinkIndex));
     }

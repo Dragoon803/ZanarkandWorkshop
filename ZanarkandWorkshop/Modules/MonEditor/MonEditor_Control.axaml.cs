@@ -5,6 +5,7 @@ using FFXProjectEditor.FfxLib.Atel;
 using FFXProjectEditor.FfxLib.Dictionaries;
 using FFXProjectEditor.FfxLib.Monster;
 using FFXProjectEditor.Modules.MonEditor;
+using FFXProjectEditor.Modules;
 using FFXProjectEditor.Services;
 using System;
 using System.Linq;
@@ -41,7 +42,7 @@ public partial class MonEditor_Control : UserControl
         _contentBaseline is not null && !SameContent(_contentBaseline, DataModel.CaptureContentSnapshot());
     public string LastRecoveryMessage => AiStatusText?.Text ?? DataModel.AiStatus;
     public string HistoryStatus => IsBattleScriptTabActive
-        ? _battleScriptHistoryStatus
+        ? AtelDisplayNames.UserText(_battleScriptHistoryStatus)
         : _contentHistoryStatus;
     public string? ActiveRecoverySectionName
     {
@@ -63,12 +64,25 @@ public partial class MonEditor_Control : UserControl
     private bool _buildingGroupEditors;
     private bool _autoApplyingStructuredEdit;
     private bool _suppressHexFocus;
-    private bool _aiHexIsDirty;
+    private bool _aiHexDraftPending;
+    public bool HasPendingChanges => IsDirty || _aiHexIsDirty;
+    private bool _aiHexIsDirty
+    {
+        get => _aiHexDraftPending;
+        set
+        {
+            if (_aiHexDraftPending == value) return;
+            _aiHexDraftPending = value;
+            DirtyStateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
     private bool _restoringAiHistory;
     private bool _restoringRejectedAiHex;
     private string? _rejectedAiHexDraft;
     private bool _updatingInlineMessage;
     private string? _aiMessageDetails;
+    private bool _messageNeedsAttention;
+    private string _currentMessageText = "";
     private string _aiMessageDetailsTitle = "Battle Script details";
     private Exception? _lastAiActionException;
     private string? _semanticRole;
@@ -106,7 +120,7 @@ public partial class MonEditor_Control : UserControl
 
     private sealed record OperandChoice(string Name, ushort Value, byte Opcode = 0xAE, string? DisplayOverride = null)
     {
-        public override string ToString() => DisplayOverride ?? $"[0x{Value:X4}]  {Name}";
+        public override string ToString() => Name == "Variable" ? $"Variable [0x{Value:X4}]" : DisplayOverride ?? $"{AtelDisplayNames.Identifier(Name)} - 0x{Value:X4}";
     }
 
     private sealed record ActorReferenceKindChoice(string Name)
@@ -114,7 +128,7 @@ public partial class MonEditor_Control : UserControl
         public override string ToString() => Name;
     }
 
-    private sealed record CommandEditorKindChoice(string Name, ushort Category)
+    private sealed record CommandEditorKindChoice(string Name, ushort? Category)
     {
         public override string ToString() => Name;
     }
@@ -156,41 +170,45 @@ public partial class MonEditor_Control : UserControl
         ComboBox? ReferenceKind = null,
         ushort? FloatIndex = null);
 
-	private sealed record WorkerScopeChoice(int Index, string Display);
+	private sealed record WorkerScopeChoice(int Index, string Display)
+	{
+		public string ShortDisplay => Index < 0 ? Display : Display.Split(new[] { ", PurposeSlot=", ", functions=" }, StringSplitOptions.None)[0];
+	}
 	private sealed record FunctionScopeChoice(int Index, int Start, int End, string Display);
 	private sealed record WorkerJumpChoice(int Index, int ScriptOffset, string Display);
 	public sealed record AiEditorPreferences(bool HideGroupedLogic, bool HideDecodedInstructions,
 		bool SuppressDeleteStatementWarning = false, bool SuppressUnsafePasteWarning = false);
 
-    private static readonly ActorReferenceKindChoice CharacterReferenceKind = new("Character / battle slot");
-    private static readonly ActorReferenceKindChoice MonsterReferenceKind = new("Specific monster type");
-    private static readonly ActorReferenceKindChoice SelectorReferenceKind = new("Dynamic actor selector");
-    private static readonly ActorReferenceKindChoice VariableReferenceKind = new("Worker variable");
+    private static readonly ActorReferenceKindChoice CharacterReferenceKind = new("Character / Monster");
+    private static readonly ActorReferenceKindChoice MonsterReferenceKind = new("Monster Type");
+    private static readonly ActorReferenceKindChoice SelectorReferenceKind = new("Battle Target");
+    private static readonly ActorReferenceKindChoice VariableReferenceKind = new("Stored Target");
     private static readonly ActorReferenceKindChoice[] ActorReferenceKinds =
         [CharacterReferenceKind, MonsterReferenceKind, SelectorReferenceKind, VariableReferenceKind];
     private static readonly CommandEditorKindChoice[] CommandEditorKinds =
     [
         new("Items", 0x0002),
-        new("Player & Aeon Commands", 0x0003),
-        new("Standard Monster Commands", 0x0004),
-        new("Boss Commands", 0x0006)
+        new("Player & Aeon Commands Editor", 0x0003),
+        new("Standard Monster Commands Editor", 0x0004),
+        new("Boss Commands Editor", 0x0006),
+        new("Stored Variable", null)
     ];
     private static readonly StatPropertyGroupChoice[] StatPropertyGroups =
     [
-        new("[0x0000–0x0039] Stats & statuses", 0x0000, 0x0039),
-        new("[0x003A–0x0075] Abilities, presentation & elements", 0x003A, 0x0075),
-        new("[0x0076–0x00AE] Behavior, items & battle state", 0x0076, 0x00AE),
-        new("[0x00AF–0x00C7] Status resistances", 0x00AF, 0x00C7),
-        new("[0x00C8–0x00D6] Status immunities", 0x00C8, 0x00D6),
-        new("[0x00D7–0x0109] Runtime state & battle control", 0x00D7, 0x0109),
-        new("[0x010A–0x012A] Commands, Aeons & advanced state", 0x010A, 0x012A),
-        new("[0x012B–0x0149] Rewards & drops", 0x012B, 0x0149),
-        new("[0x014A–0x0159] Advanced flags", 0x014A, 0x0159)
+        new("Stats & statuses — [0x0000–0x0039]", 0x0000, 0x0039),
+        new("Abilities, presentation & elements — [0x003A–0x0075]", 0x003A, 0x0075),
+        new("Behavior, items & battle state — [0x0076–0x00AE]", 0x0076, 0x00AE),
+        new("Status resistances — [0x00AF–0x00C7]", 0x00AF, 0x00C7),
+        new("Status immunities — [0x00C8–0x00D6]", 0x00C8, 0x00D6),
+        new("Runtime state & battle control — [0x00D7–0x0109]", 0x00D7, 0x0109),
+        new("Commands, Aeons & advanced state — [0x010A–0x012A]", 0x010A, 0x012A),
+        new("Rewards & drops — [0x012B–0x0149]", 0x012B, 0x0149),
+        new("Advanced flags — [0x014A–0x0159]", 0x014A, 0x0159)
     ];
 
     private static readonly OperandChoice[] CharacterTargets = AtelDecompiler.BattleCharacters
         .Where(entry => entry.Key < 0xFFE6)
-        .OrderBy(entry => entry.Key)
+        .OrderBy(entry => entry.Value, StringComparer.CurrentCultureIgnoreCase).ThenBy(entry => entry.Key)
         .Select(entry => new OperandChoice(entry.Value, entry.Key))
         .ToArray();
 
@@ -200,14 +218,14 @@ public partial class MonEditor_Control : UserControl
         .Select(entry => new OperandChoice(entry.Value, entry.Key))
         .ToArray();
 
-    private static readonly OperandChoice[] MonsterTypeTargets = Monster_Dictionary.Instance
-        .Where(entry => entry.Key >= 0 && entry.Key <= 0x0FFF)
-        .OrderBy(entry => entry.Key)
+    private readonly OperandChoice[] MonsterTypeTargets = FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.Monsters(Project_Service.Instance.ProjectPath)
+        .Where(entry => entry.Key <= 0x0FFF)
+        .OrderBy(entry => entry.Value, StringComparer.CurrentCultureIgnoreCase).ThenBy(entry => entry.Key)
         .Select(entry =>
         {
             ushort encoded = (ushort)(0x1000 | entry.Key);
-            return new OperandChoice($"m{entry.Key} — {entry.Value}", encoded, 0xAE,
-                $"[0x{encoded:X4}]  m{entry.Key} — {entry.Value}");
+            return new OperandChoice(entry.Value, encoded, DisplayOverride:
+                FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.MonsterLabel(entry.Value, entry.Key));
         })
         .ToArray();
 
@@ -217,12 +235,23 @@ public partial class MonEditor_Control : UserControl
         DataContext = DataModel;
 		LoadLogicVisibilityPreferences();
         InitializeComponent();
+        AiBattleLayout.LayoutUpdated += (_, _) => UpdateBattleEditorHeight();
+        AiGroupEditorPanel.Children.CollectionChanged += (_, _) =>
+        {
+            if (AiGroupEditorPanel.Children.Count == 0)
+            {
+                AiReadableFooter.Children.Clear();
+                AiReadableFooter.IsVisible = false;
+            }
+        };
+        AiManualMode.IsChecked = !AppSettings_Service.Current.Editors.MonsterAi.HideManualHex;
+        LayoutUpdated += (_, _) => UpdateBattleActionAvailability();
         TrackEditableObjectGraph(DataModel.MonsterStatSheet);
         TrackEditableObjectGraph(DataModel.MonsterLoot);
         _contentBaseline = DataModel.CaptureContentSnapshot();
         _contentHistoryState = _contentBaseline;
-		AiHideStatements.IsChecked = _hideStatementsPreference;
-		AiHideInstructions.IsChecked = _hideInstructionsPreference;
+		AiHideStatements.IsChecked = false;
+		AiHideInstructions.IsChecked = true;
 		ApplyStoredLogicVisibility();
         RefreshScriptClipboardDisplay();
         AiStatusText.PropertyChanged += AiStatusText_PropertyChanged;
@@ -232,15 +261,15 @@ public partial class MonEditor_Control : UserControl
 			handledEventsToo: true);
 		AiHexText.AttachedToVisualTree += (_, _) => InitializeJumpDestinationOverlay();
 		InitializeWorkerScopes();
-		UpdateBattleScriptCommandVisibility();
+		
 		if (DataModel.AiDocument != null)
 		{
 			string recoveryNote = DataModel.AiDocument.RecoveredMissingCodeLength
-				? "\n\nThe script header did not contain its code length. Zanarkand Workshop recovered that value from the file. Saving this monster will repair the header."
+				? "\n\nThe script header did not contain its code length. Zanarkand Workshop inferred it for display. The stored header is preserved unless a code-size change requires updating it."
 				: "";
 			ShowInlineMessage("INFO", "●", "Battle Script loaded.", Brush.Parse("#70B7FF"), "#142A3A",
 				"The monster's Battle Script was read successfully and is ready to inspect or edit.\n\n" +
-				"Workers divide the monster's behavior into separate routines. Battle Logic shows those routines in readable groups, while Script Instructions shows the individual operations behind them. The hex view contains the complete original script data.\n\n" +
+				"Select a worker and function above Battle Logic. Select a line to edit all its operations and operands. Add New Line and Change Operation build complete instruction sequences. Advanced hex is optional.\n\n" +
 				"Changes made with the editor are checked before they are accepted. Direct hex edits must be applied with Apply Hex Changes so the readable views can be rebuilt. Nothing is written to the monster file until you press Save." +
 				recoveryNote,
 				"About the Battle Script editor");
@@ -249,7 +278,7 @@ public partial class MonEditor_Control : UserControl
 
 	private void MonsterEditorTabs_SelectionChanged(object? sender, SelectionChangedEventArgs e)
 	{
-		UpdateBattleScriptCommandVisibility();
+		
 		FooterStateChanged?.Invoke(this, EventArgs.Empty);
 	}
 
@@ -345,6 +374,61 @@ public partial class MonEditor_Control : UserControl
         FooterStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private async void Button_ReplaceMultipleLootAbilities(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner) return;
+        var dialog = new ReplaceLootAbilities_Window(
+            DataModel.MonsterLoot.TidusWeapons[0].AutoAbilityDropOptions,
+            DataModel.MonsterLoot.TidusWeapons.Length);
+        if (!await dialog.ShowDialog<bool>(owner)) return;
+
+        ReplaceLootAbilities(dialog.SelectedAbility, dialog.ReplaceWeapons, dialog.ReplaceArmors,
+            dialog.SelectedCharacters, dialog.SelectedSlots);
+    }
+
+    internal void ReplaceLootAbilities(ushort ability, bool weapons, bool armors, bool[] characters, bool[] slots)
+    {
+        MonsterLoot_Wrapper loot = DataModel.MonsterLoot;
+        GameIndex_Wrapper[][] weaponTables =
+        {
+            loot.TidusWeapons, loot.YunaWeapons, loot.AuronWeapons, loot.KimahriWeapons,
+            loot.WakkaWeapons, loot.LuluWeapons, loot.RikkuWeapons
+        };
+        GameIndex_Wrapper[][] armorTables =
+        {
+            loot.TidusArmors, loot.YunaArmors, loot.AuronArmors, loot.KimahriArmors,
+            loot.WakkaArmors, loot.LuluArmors, loot.RikkuArmors
+        };
+        int changed = 0;
+        // Each wrapper raises several notifications. Record the entire replacement only once.
+        _restoringContentHistory = true;
+        try
+        {
+            for (int character = 0; character < weaponTables.Length; character++)
+            {
+                if (!characters[character]) continue;
+                for (int slot = 0; slot < weaponTables[character].Length; slot++)
+                {
+                    if (!slots[slot]) continue;
+                    if (weapons && weaponTables[character][slot].Value != ability)
+                    {
+                        weaponTables[character][slot].Value = ability;
+                        changed++;
+                    }
+                    if (armors && armorTables[character][slot].Value != ability)
+                    {
+                        armorTables[character][slot].Value = ability;
+                        changed++;
+                    }
+                }
+            }
+        }
+        finally { _restoringContentHistory = false; }
+
+        if (changed > 0) RecordContentChange();
+        PublishHistoryStatus($"Replaced {changed} auto ability loot entries.");
+    }
+
     private void RecordContentChange()
     {
         if (_restoringContentHistory) return;
@@ -362,14 +446,6 @@ public partial class MonEditor_Control : UserControl
     private static bool SameContent(MonEditor_DataModel.ContentSnapshot left,
         MonEditor_DataModel.ContentSnapshot right) =>
         left.StatusBytes.SequenceEqual(right.StatusBytes) && left.LootBytes.SequenceEqual(right.LootBytes);
-
-	private void UpdateBattleScriptCommandVisibility()
-	{
-		if (AiRevertButton == null || MonsterEditorTabs == null) return;
-		bool battleScriptSelected = MonsterEditorTabs.SelectedItem is TabItem tab &&
-			string.Equals(tab.Header?.ToString(), "Battle Script", StringComparison.Ordinal);
-		AiRevertButton.IsVisible = battleScriptSelected;
-	}
 
 	private void InitializeWorkerScopes(int preferredWorkerIndex = -1)
 	{
@@ -400,8 +476,7 @@ public partial class MonEditor_Control : UserControl
 	{
 		if (_updatingWorkerScope || AiWorkerList.SelectedItem is not WorkerScopeChoice choice) return;
 		ClearChangeHexHighlights();
-		if (_choosingWorkerJumpDestination) EndWorkerJumpDestinationPicker();
-		FocusSelectionEditor();
+
 		_selectedWorkerIndex = choice.Index;
 		InitializeFunctionScopes();
 		InitializeWorkerJumps();
@@ -412,8 +487,7 @@ public partial class MonEditor_Control : UserControl
 	private void AiWorker_Tapped(object? sender, Avalonia.Input.TappedEventArgs e)
 	{
 		if (_updatingWorkerScope || AiWorkerList.SelectedItem is not WorkerScopeChoice choice) return;
-		if (_choosingWorkerJumpDestination && choice.Index != _jumpPickerWorkerIndex) EndWorkerJumpDestinationPicker();
-		FocusSelectionEditor();
+
 		_selectedWorkerIndex = choice.Index;
 		ApplyWorkerScope();
 		ShowWorkerSelectionEditor();
@@ -421,7 +495,6 @@ public partial class MonEditor_Control : UserControl
 
 	private void AiWorkerJump_SelectionChanged(object? sender, SelectionChangedEventArgs e)
 	{
-		FocusSelectionEditor();
 		ShowWorkerSelectionEditor();
 		HighlightSelectedWorkerJump();
 	}
@@ -457,7 +530,7 @@ public partial class MonEditor_Control : UserControl
 				{
 					int scriptOffset = worker.JumpOffsets[index];
 					int chunkOffset = DataModel.AiDocument.ScriptCodeOffset + scriptOffset;
-					choices.Add(new(index, scriptOffset, $"[0x{index:X4}] j{index:X2} -> offset 0x{chunkOffset:X6}"));
+					choices.Add(new(index, scriptOffset, scriptOffset < 0 ? $"j{index:X2} — unresolved destination" : $"[0x{index:X4}] j{index:X2} -> offset 0x{chunkOffset:X6}"));
 				}
 			}
 			if (choices.Count == 0) choices.Add(new(-1, -1, "This worker has no jumps"));
@@ -505,13 +578,15 @@ public partial class MonEditor_Control : UserControl
 				AtelWorker? worker = DataModel.AiDocument.Workers.FirstOrDefault(item => item.Index == _selectedWorkerIndex);
 				(int workerStart, int workerEnd) = GetWorkerScriptRange(_selectedWorkerIndex);
 				choices.Add(new(-1, workerStart, workerEnd, $"All functions in w{_selectedWorkerIndex:X2}"));
-				int[] offsets = worker?.FunctionOffsets.Distinct().OrderBy(offset => offset).ToArray() ?? [];
+				int[] offsets = worker?.FunctionOffsets.Where(o => o >= 0).Distinct().OrderBy(offset => offset).ToArray() ?? [];
 				foreach ((int start, int functionIndex) in (worker?.FunctionOffsets ?? [])
 					.Select((offset, index) => (offset, index)).OrderBy(item => item.offset).ThenBy(item => item.index))
 				{
 					int end = offsets.FirstOrDefault(offset => offset > start, workerEnd);
-					string functionName = worker!.FunctionName(functionIndex);
-					choices.Add(new(functionIndex, start, end, $"{functionName} — script offsets 0x{start:X4}–0x{end:X4}"));
+					string functionName = AtelDisplayNames.Routine(worker!.FunctionName(functionIndex));
+					choices.Add(start < 0
+                        ? new(functionIndex, 0, DataModel.AiDocument.ScriptCodeLength, $"{functionName} — unresolved entry (select a line to repair)")
+                        : new(functionIndex, start, end, $"{functionName} — script offsets 0x{start:X4}–0x{end:X4}"));
 				}
 				AiFunctionOptions.IsEnabled = true;
 			}
@@ -529,7 +604,6 @@ public partial class MonEditor_Control : UserControl
 	{
 		if (_updatingFunctionScope || AiFunctionOptions.SelectedItem is not FunctionScopeChoice choice) return;
 		ClearChangeHexHighlights();
-		FocusSelectionEditor();
 		_selectedFunctionIndex = choice.Index;
 		ApplyWorkerScope();
 		ShowWorkerSelectionEditor();
@@ -594,7 +668,6 @@ public partial class MonEditor_Control : UserControl
 		AiFloatEditor.IsVisible = false;
 		AiGroupEditorPanel.Children.Clear();
 		AiGroupEditorPanel.IsVisible = false;
-		AiGroupApplyButton.IsVisible = false;
 		AiWorkerEditorPanel.IsVisible = false;
 		int caret = Math.Clamp(AiHexText.CaretIndex, 0, AiHexText.Text?.Length ?? 0);
 		AiHexText.SelectionStart = caret;
@@ -626,16 +699,32 @@ public partial class MonEditor_Control : UserControl
 		UpdateLogicPanelLayout();
 	}
 
+    private void UpdateBattleEditorHeight()
+    {
+        // Fit compact editors to their contents, but keep large forms inside the
+        // same bounded share of the workspace used by the expanded layout.
+        double available = AiBattleLayout.Bounds.Height - AiBattleLayout.RowDefinitions[0].ActualHeight;
+        if (available <= 0) return;
+        double maximum = Math.Max(0, available * (1.2 / 2.2) - AiUtilityTabs.Margin.Top);
+        double minimum = Math.Min(150, maximum);
+        if (Math.Abs(AiUtilityTabs.MinHeight - minimum) > 0.5)
+            AiUtilityTabs.MinHeight = minimum;
+        if (double.IsInfinity(AiUtilityTabs.MaxHeight) || Math.Abs(AiUtilityTabs.MaxHeight - maximum) > 0.5)
+            AiUtilityTabs.MaxHeight = maximum;
+    }
+
 	private void AiUtilityTabs_SelectionChanged(object? sender, SelectionChangedEventArgs e)
 	{
 		if (!ReferenceEquals(sender, AiUtilityTabs) || AiSelectionApplyActions is null) return;
 		AiSelectionApplyActions.IsVisible = AiUtilityTabs.SelectedIndex == 0;
+		if (ReferenceEquals(AiUtilityTabs.SelectedItem, AiWorkerSetupTab))
+			ShowWorkerSelectionEditor();
 	}
 
 	private void FocusSelectionEditor()
 	{
-		if (AiUtilityTabs != null && AiUtilityTabs.SelectedIndex != 0)
-			AiUtilityTabs.SelectedIndex = 0;
+		if (AiUtilityTabs != null)
+			AiUtilityTabs.SelectedIndex = _choosingWorkerJumpDestination ? 1 : 0;
 	}
 
 	private void FocusMessages()
@@ -646,8 +735,10 @@ public partial class MonEditor_Control : UserControl
 
 	private void ShowMessageError(string message)
 	{
-		ShowInlineMessage("ERROR", "✕", message, Brushes.Red, "#3A1719",
-			FriendlyErrorDetails(message));
+        string details = FriendlyErrorDetails(message);
+        string summary = details.StartsWith("Why it stopped:\n", StringComparison.Ordinal)
+            ? details["Why it stopped:\n".Length..].Split('\n')[0] : message;
+		ShowInlineMessage("ERROR", "✕", summary, Brushes.Red, "#3A1719", details);
 		FocusMessages();
 	}
 
@@ -664,13 +755,34 @@ public partial class MonEditor_Control : UserControl
 	private void ShowMessageWarning(string message, string? details = null) =>
 		ShowInlineMessage("WARNING", "▲", message, Brush.Parse("#FFB35C"), "#3A2B14", details);
 
-	private void ShowSelectionInfo(string message) =>
-		ShowInlineMessage("INFO", "●", message, Brush.Parse("#70B7FF"), "#142A3A");
+	private void ShowSelectionInfo(string message) { /* Selection is already visible in the editor. */ }
+
+    private static bool IsRoutineNavigationMessage(string message) =>
+        new[] { "Selected Battle Logic statement", "Selected script offset", "Contiguous Battle Logic range",
+            "Showing Worker", "Showing all workers", "Worker jump destination", "Jumped to" }
+        .Any(prefix => message.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+
+    private void RestoreMessageText()
+    {
+        _updatingInlineMessage = true;
+        AiStatusText.Text = _currentMessageText;
+        _updatingInlineMessage = false;
+    }
+
+    private void Button_DismissMessage(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        ClearValidationResult(force: true);
 
 	private void ShowInlineMessage(string label, string icon, string message, IBrush foreground,
 		string background, string? details = null, string? detailsTitle = null)
 	{
-		string shortMessage = FriendlyMessageSummary(label, message);
+        bool attention = label is "ERROR" or "WARNING";
+        if ((!attention && _messageNeedsAttention) || IsRoutineNavigationMessage(message))
+        {
+            RestoreMessageText();
+            return;
+        }
+        _messageNeedsAttention = attention;
+		string shortMessage = AtelDisplayNames.UserText(FriendlyMessageSummary(label, message));
 		string fullDetails = string.IsNullOrWhiteSpace(details)
 			? FriendlyMessageDetails(label, message)
 			: details;
@@ -680,24 +792,40 @@ public partial class MonEditor_Control : UserControl
 		AiValidationResultText.Foreground = foreground;
 		AiMessageIcon.Text = icon;
 		AiMessageIcon.Foreground = foreground;
+        bool isInfo = string.Equals(label, "INFO", StringComparison.OrdinalIgnoreCase);
+        foreach (var text in new[] { AiValidationResultText, AiMessageIcon, AiStatusText })
+        {
+            if (isInfo)
+            {
+                text.Classes.Add("infoNote");
+                text.ClearValue(TextBlock.ForegroundProperty);
+            }
+            else text.Classes.Remove("infoNote");
+        }
 		AiMessageBanner.Background = Brush.Parse(background);
 		AiMessagesAttentionIndicator.BorderBrush =
 			string.Equals(label, "ERROR", StringComparison.OrdinalIgnoreCase)
 				? Brushes.Red
 				: Brushes.Transparent;
-		AiStatusText.Text = shortMessage;
-		_aiMessageDetails = fullDetails;
+		_currentMessageText = shortMessage;
+        AiStatusText.Text = shortMessage;
+		_aiMessageDetails = AtelDisplayNames.UserText(fullDetails);
 		_aiMessageDetailsTitle = detailsTitle ?? $"{FriendlySeverityName(label)} details";
-		AiMessageDetailsButton.IsVisible = true;
+		AiMessageDetailsButton.IsVisible = !string.IsNullOrWhiteSpace(fullDetails) &&
+            !string.Equals(fullDetails.Trim(), shortMessage.Trim(), StringComparison.Ordinal);
+        AiDismissMessageButton.IsVisible = attention;
 		_updatingInlineMessage = false;
 	}
 
 	private static string FriendlyMessageSummary(string label, string message)
 	{
 		string text = message.Trim();
+        if (text is "The copied logic was inserted successfully.") return "Line inserted. Save to update the file.";
+        if (text is "The selected Battle Logic was replaced successfully.") return "Line replaced. Save to update the file.";
+        if (text is "Hex changes applied.") return "Changes applied. Save to update the file.";
 
 		if (text.StartsWith("Selected Battle Logic statement", StringComparison.OrdinalIgnoreCase))
-			return "Battle Logic group selected.";
+			return "Battle Logic Line Selected.";
 		if (text.StartsWith("Selected script offset", StringComparison.OrdinalIgnoreCase))
 			return "Script instruction selected.";
 		if (text.StartsWith("Contiguous Battle Logic range", StringComparison.OrdinalIgnoreCase))
@@ -712,12 +840,12 @@ public partial class MonEditor_Control : UserControl
 		if (text.StartsWith("Found ", StringComparison.OrdinalIgnoreCase))
 			return "Search results are ready.";
 		if (text.StartsWith("Replaced ", StringComparison.OrdinalIgnoreCase))
-			return "Replacement completed successfully.";
+			return "Line replaced. Save to update the file.";
 		if (text.StartsWith("Applied", StringComparison.OrdinalIgnoreCase) ||
 			text.StartsWith("Changed", StringComparison.OrdinalIgnoreCase))
-			return "Changes applied successfully.";
+			return "Changes applied. Save to update the file.";
 		if (text.StartsWith("Inserted", StringComparison.OrdinalIgnoreCase))
-			return "Battle Logic inserted successfully.";
+			return "Line inserted. Save to update the file.";
 		if (text.StartsWith("Undid", StringComparison.OrdinalIgnoreCase))
 			return "Last change undone.";
 		if (text.StartsWith("Redid", StringComparison.OrdinalIgnoreCase))
@@ -733,37 +861,24 @@ public partial class MonEditor_Control : UserControl
 			.FirstOrDefault()?.Trim() ?? text;
 		int sentenceEnd = firstSentence.IndexOf(". ", StringComparison.Ordinal);
 		if (sentenceEnd >= 0) firstSentence = firstSentence[..(sentenceEnd + 1)];
-		if (firstSentence.Length <= 78) return firstSentence;
-
-		return label.ToUpperInvariant() switch
-		{
-			"ERROR" => "That action could not be completed.",
-			"WARNING" => "This action needs your attention.",
-			"SUCCESS" => "The action completed successfully.",
-			_ => "Battle Script information updated."
-		};
+		return firstSentence;
 	}
 
-	private static string FriendlyMessageDetails(string label, string message)
-	{
-		string? explanation = label.ToUpperInvariant() switch
-		{
-			"ERROR" =>
-				"The editor could not complete the requested action. It stopped the operation so the Battle Script would not be left in an uncertain state.",
-			"WARNING" =>
-				"The editor found something that may need your attention. Read the explanation below before deciding what to do next.",
-			"SUCCESS" =>
-				"The requested action completed successfully. The explanation below describes exactly what changed.",
-			_ => null
-		};
+    private static string FriendlyMessageDetails(string label, string message)
+    {
+        string text = message.Trim();
+        if (label == "SUCCESS" && text is "Inserted Battle Logic" or "Replaced Battle Logic" or "Changed operation" or "Edited Battle Logic value" or "Hex changes applied.")
+            return "";
+        return text;
+    }
 
-		string saveReminder = label.Equals("SUCCESS", StringComparison.OrdinalIgnoreCase)
-			? "\n\nChanges remain in the editor until you press Save."
-			: "";
-		return string.IsNullOrEmpty(explanation)
-			? message.Trim()
-			: $"{explanation}\n\n{message.Trim()}{saveReminder}";
-	}
+    private void ResolveNumericMessage(bool changed)
+    {
+        if (_invalidLineInputs.Count != 0 || _currentMessageText is not
+            ("Complete or correct the highlighted numeric fields before saving." or "Correct incomplete numeric input before saving.")) return;
+        ClearValidationResult(force: true);
+        if (changed) ShowMessageSuccess("Changes applied. Save to update the file.");
+    }
 
 	private static string FriendlySeverityName(string label) => label.ToUpperInvariant() switch
 	{
@@ -777,7 +892,7 @@ public partial class MonEditor_Control : UserControl
 	{
 		if (_updatingInlineMessage || e.Property != TextBlock.TextProperty) return;
 		string message = AiStatusText.Text ?? "";
-		if (string.IsNullOrWhiteSpace(message)) return;
+		if (string.IsNullOrWhiteSpace(message)) { if (_messageNeedsAttention) RestoreMessageText(); return; }
 		bool isHistoryMessage =
 			message.StartsWith("Undid", StringComparison.OrdinalIgnoreCase) ||
 			message.StartsWith("Redid", StringComparison.OrdinalIgnoreCase);
@@ -811,23 +926,30 @@ public partial class MonEditor_Control : UserControl
 
 	private static string FriendlyEditError(string technicalMessage)
 	{
-		const string fullControlNote = " To override this structural protection, enable Full Control mode.";
 		if (technicalMessage.Contains("No matching or unused destination float", StringComparison.OrdinalIgnoreCase))
-			return "This monster has no safe space for the copied numeric value. No changes were made." + fullControlNote;
+			return "This monster has no safe space for the copied numeric value. No changes were made.";
 		if (technicalMessage.Contains("bytes after the script are not empty padding", StringComparison.OrdinalIgnoreCase))
-			return "The script cannot be expanded safely in this monster. No changes were made." + fullControlNote;
+			return "The script cannot be expanded safely in this monster. No changes were made.";
 		if (technicalMessage.Contains("jump targets the middle", StringComparison.OrdinalIgnoreCase) ||
 			technicalMessage.Contains("points inside the destination", StringComparison.OrdinalIgnoreCase))
-			return "Other logic enters the middle of this selection. Choose a smaller range that excludes that jump destination. No changes were made." + fullControlNote;
+			return "Other logic enters the middle of this selection. Choose a smaller range that excludes that jump destination. No changes were made.";
 		if (technicalMessage.Contains("jump table shares storage", StringComparison.OrdinalIgnoreCase))
-			return "This worker’s branch data cannot be expanded safely. No changes were made." + fullControlNote;
-		return "The edit could not be applied safely. No changes were made." + fullControlNote;
+			return "This worker’s branch data cannot be expanded safely. No changes were made.";
+		return "The edit could not be applied safely. No changes were made.";
 	}
 
-	private static string FriendlyErrorDetails(string technicalMessage)
+    private static string FriendlyErrorDetails(string technicalMessage)
+    {
+        string reason = technicalMessage.Trim();
+        if (new[] { "Select ", "Enter ", "Choose ", "Complete ", "Correct ", "Apply ", "Review ", "Keep " }
+            .Any(prefix => reason.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))) return reason;
+        string explanation = ExplainMessageError(reason);
+        return explanation.Contains(reason, StringComparison.Ordinal) ? explanation
+            : explanation + "\n\nTechnical details:\n" + reason;
+    }
+
+	private static string ExplainMessageError(string technicalMessage)
 	{
-		const string fullControlNote =
-			"\n\nPlanned feature: Full Control mode will let advanced users override some of these structural protections.";
 		string reason = technicalMessage.Trim();
 		if (reason.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase))
 			reason = reason["ERROR:".Length..].Trim();
@@ -837,23 +959,6 @@ public partial class MonEditor_Control : UserControl
 			reason.Contains("No changes were made", StringComparison.OrdinalIgnoreCase))
 			return reason;
 
-		if (reason.Contains("function entry point", StringComparison.OrdinalIgnoreCase))
-			return "Why it stopped:\nThis statement is the first step of a function. Deleting it would leave that function without a valid starting point.\n\nNothing was deleted, and the Battle Script remains unchanged. Choose a statement that is not a function entry." + fullControlNote;
-		if (reason.Contains("RETURN (3C)", StringComparison.OrdinalIgnoreCase) &&
-			(reason.Contains("cannot be copied", StringComparison.OrdinalIgnoreCase) ||
-			 reason.Contains("cannot be pasted", StringComparison.OrdinalIgnoreCase) ||
-			 reason.Contains("cannot be replaced", StringComparison.OrdinalIgnoreCase) ||
-			 reason.Contains("cannot add, remove, or move", StringComparison.OrdinalIgnoreCase)))
-			return "Why it stopped:\nRETURN (3C) ends the current function, so the standard editor keeps it out of copy, paste, replacement, and manual hex operations.\n\nNothing was changed. Select only the editable instructions around RETURN. Full Control mode is planned for intentional function restructuring.";
-		if (reason.Contains("jump destination", StringComparison.OrdinalIgnoreCase) ||
-			reason.Contains("jump targets the middle", StringComparison.OrdinalIgnoreCase) ||
-			reason.Contains("points inside the destination", StringComparison.OrdinalIgnoreCase))
-			return "Why it stopped:\nAnother part of the script jumps to this statement or into the selected range. Removing it would leave that jump pointing to invalid logic.\n\nNothing was changed. Choose a smaller range that does not include the jump destination, or redirect the jump first." + fullControlNote;
-		if (reason.Contains("contains RETURN", StringComparison.OrdinalIgnoreCase))
-			return "Why it stopped:\nThis statement ends the current function. Deleting it could make execution continue into unrelated monster behavior.\n\nNothing was deleted. Keep the RETURN in place or replace the surrounding logic without removing the function ending." + fullControlNote;
-		if (reason.Contains("contains JUMP", StringComparison.OrdinalIgnoreCase) ||
-			reason.Contains("terminates control flow", StringComparison.OrdinalIgnoreCase))
-			return "Why it stopped:\nThis statement controls where the script runs next. The editor cannot remove it without risking a broken execution path.\n\nNothing was deleted. Redirect or rebuild the related branch before trying again." + fullControlNote;
 		if (reason.Contains("instruction boundary", StringComparison.OrdinalIgnoreCase) ||
 			reason.Contains("inside an instruction", StringComparison.OrdinalIgnoreCase) ||
 			reason.Contains("complete statement", StringComparison.OrdinalIgnoreCase) ||
@@ -862,14 +967,14 @@ public partial class MonEditor_Control : UserControl
 		if (reason.Contains("one contiguous insertion or deletion", StringComparison.OrdinalIgnoreCase))
 			return "Why it stopped:\nThe hex edit changes the script in more than one separate place. The editor can safely resize only one continuous region at a time.\n\nNothing was applied. Make one insertion or deletion, apply it, and then make the next change.";
 		if (reason.Contains("not empty padding", StringComparison.OrdinalIgnoreCase))
-			return "Why it stopped:\nThe space immediately after this script already contains other data. Expanding the script would overwrite that data.\n\nNothing was inserted. Use a smaller replacement that fits in the existing space." + fullControlNote;
+			return "Why it stopped:\nThe space immediately after this script already contains other data. Expanding the script would overwrite that data.\n\nNothing was inserted. Use a smaller replacement that fits in the existing space.";
 		if (reason.Contains("No matching or unused destination float", StringComparison.OrdinalIgnoreCase))
-			return "Why it stopped:\nThe copied logic needs a stored numeric value, but this monster has no matching value or unused safe slot for it.\n\nNothing was pasted. Reuse an existing value or free an unused value slot before trying again." + fullControlNote;
+			return "Why it stopped:\nThe copied logic needs a stored numeric value, but this monster has no matching value or unused safe slot for it.\n\nNothing was pasted. Reuse an existing value or free an unused value slot before trying again.";
 		if (reason.Contains("jump table shares storage", StringComparison.OrdinalIgnoreCase))
-			return "Why it stopped:\nThis worker's branch list shares file space with another table. Expanding it could damage both structures.\n\nNothing was changed. Reuse an existing jump entry instead of adding another one." + fullControlNote;
+			return "Why it stopped:\nThis worker's branch list shares file space with another table. Expanding it could damage both structures.\n\nNothing was changed. Reuse an existing jump entry instead of adding another one.";
 		if (reason.Contains("jump table cannot contain any more entries", StringComparison.OrdinalIgnoreCase) ||
 			reason.Contains("outside worker", StringComparison.OrdinalIgnoreCase))
-			return "Why it stopped:\nThe selected worker has no valid branch slot for this jump.\n\nNothing was changed. Reuse an existing jump or choose a destination already represented in the worker's jump list." + fullControlNote;
+			return "Why it stopped:\nThe selected worker has no valid branch slot for this jump.\n\nNothing was changed. Reuse an existing jump or choose a destination already represented in the worker's jump list.";
 		if (reason.Contains("header layout", StringComparison.OrdinalIgnoreCase) ||
 			reason.Contains("did not preserve", StringComparison.OrdinalIgnoreCase))
 			return "Why it stopped:\nAfter rebuilding the script, an internal structure no longer matched the layout required by the game. The editor rejected the result rather than save a potentially unreadable script.\n\nThe original Battle Script remains unchanged.";
@@ -889,7 +994,7 @@ public partial class MonEditor_Control : UserControl
 			return "Why it stopped:\nThere is no earlier or later Battle Script edit available in this session.\n\nThe script remains unchanged.";
 
 		return "Why it stopped:\nThe requested result did not pass the editor's safety checks, so it was rejected before the Battle Script could be changed.\n\nNothing was changed. Review the selected logic and try a smaller or structured edit." +
-			fullControlNote + "\n\nTechnical reason:\n" + reason;
+			"\n\nTechnical reason:\n" + reason;
 	}
 
 	private void ShowWorkerSelectionEditor()
@@ -903,16 +1008,12 @@ public partial class MonEditor_Control : UserControl
 			: $"Worker w{_selectedWorkerIndex:X2}";
 	}
 
-	private void ApplyStoredLogicVisibility()
-	{
-		bool statementsHidden = AiHideStatements.IsChecked == true;
-		bool instructionsHidden = AiHideInstructions.IsChecked == true;
-		AiStatementList.IsVisible = !statementsHidden;
-		AiStatementActions.IsVisible = !statementsHidden;
-		AiCopiedStatementText.IsVisible = !statementsHidden && _battleScriptClipboard != null;
-		AiInstructionList.IsVisible = !instructionsHidden;
-		UpdateLogicPanelLayout();
-	}
+    private void ApplyStoredLogicVisibility()
+    {
+        AiStatementList.IsVisible = true;
+        AiInstructionList.IsVisible = false;
+        UpdateLogicPanelLayout();
+    }
 
 	private static void LoadLogicVisibilityPreferences()
 	{
@@ -949,69 +1050,18 @@ public partial class MonEditor_Control : UserControl
 		}
 	}
 
-	private void UpdateLogicPanelLayout()
-	{
-		bool statementsHidden = AiHideStatements.IsChecked == true;
-		bool instructionsHidden = AiHideInstructions.IsChecked == true;
-		bool bothHidden = statementsHidden && instructionsHidden;
-		AiStatementActions.IsVisible = !statementsHidden;
-		AiCopiedStatementText.IsVisible = !statementsHidden && _battleScriptClipboard != null;
-		AiStatementPane.RowDefinitions[1].Height = statementsHidden ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-		AiInstructionPane.RowDefinitions[1].Height = instructionsHidden ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-		AiLogicViewsGrid.RowDefinitions[0].MinHeight = 0;
-		AiLogicViewsGrid.RowDefinitions[2].MinHeight = 0;
-		AiStatementPane.Margin = new Avalonia.Thickness(0);
-		AiInstructionPane.Margin = new Avalonia.Thickness(0);
-
-		if (!statementsHidden && !instructionsHidden)
-		{
-			Grid.SetRow(AiStatementPane, 0);
-			Grid.SetRow(AiLogicSplitter, 1);
-			Grid.SetRow(AiInstructionPane, 2);
-			AiLogicSplitter.IsVisible = true;
-			AiLogicViewsGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
-			AiLogicViewsGrid.RowDefinitions[1].Height = new GridLength(6);
-			AiLogicViewsGrid.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
-			AiLogicViewsGrid.RowDefinitions[0].MinHeight = 145;
-			AiLogicViewsGrid.RowDefinitions[2].MinHeight = 145;
-		}
-		else if (statementsHidden && !instructionsHidden)
-		{
-			Grid.SetRow(AiStatementPane, 0);
-			Grid.SetRow(AiInstructionPane, 2);
-			AiInstructionPane.Margin = new Avalonia.Thickness(0, 3, 0, 0);
-			AiLogicSplitter.IsVisible = false;
-			AiLogicViewsGrid.RowDefinitions[0].Height = GridLength.Auto;
-			AiLogicViewsGrid.RowDefinitions[1].Height = new GridLength(0);
-			AiLogicViewsGrid.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
-			AiLogicViewsGrid.RowDefinitions[2].MinHeight = 145;
-		}
-		else if (!statementsHidden && instructionsHidden)
-		{
-			Grid.SetRow(AiInstructionPane, 0);
-			Grid.SetRow(AiStatementPane, 2);
-			AiStatementPane.Margin = new Avalonia.Thickness(0, 3, 0, 0);
-			AiLogicSplitter.IsVisible = false;
-			AiLogicViewsGrid.RowDefinitions[0].Height = GridLength.Auto;
-			AiLogicViewsGrid.RowDefinitions[1].Height = new GridLength(0);
-			AiLogicViewsGrid.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
-			AiLogicViewsGrid.RowDefinitions[2].MinHeight = 145;
-		}
-		else
-		{
-			Grid.SetRow(AiStatementPane, 0);
-			Grid.SetRow(AiInstructionPane, 2);
-			AiInstructionPane.Margin = new Avalonia.Thickness(0, 3, 0, 0);
-			AiLogicSplitter.IsVisible = false;
-			AiLogicViewsGrid.RowDefinitions[0].Height = GridLength.Auto;
-			AiLogicViewsGrid.RowDefinitions[1].Height = new GridLength(0);
-			AiLogicViewsGrid.RowDefinitions[2].Height = GridLength.Auto;
-		}
-
-		AiEditorPanel.IsVisible = !bothHidden || AiWorkerEditorPanel.IsVisible;
-		if (bothHidden && _logicSelectionOwner != AiLogicSelectionOwner.None)
-			ClearOwnedLogicSelection();
-	}
+    private void UpdateLogicPanelLayout()
+    {
+        AiStatementPane.IsVisible = true;
+        AiInstructionPane.IsVisible = false;
+        AiLogicSplitter.IsVisible = false;
+        AiHideStatements.IsVisible = false;
+        Grid.SetRow(AiStatementPane, 0);
+        AiLogicViewsGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
+        AiLogicViewsGrid.RowDefinitions[1].Height = new GridLength(0);
+        AiLogicViewsGrid.RowDefinitions[2].Height = new GridLength(0);
+        AiEditorPanel.IsVisible = true;
+    }
 
 	private void ClearOwnedLogicSelection()
 	{
@@ -1049,10 +1099,10 @@ public partial class MonEditor_Control : UserControl
 		if (DataModel.AiDocument == null) return (0, 0);
 		AtelWorker? worker = DataModel.AiDocument.Workers.FirstOrDefault(item => item.Index == workerIndex);
 		if (worker == null || worker.FunctionOffsets.Count == 0) return (0, 0);
-		int start = worker.FunctionOffsets.Min();
+		int start = worker.FunctionOffsets.Where(o => o >= 0).DefaultIfEmpty(0).Min();
 		int end = DataModel.AiDocument.Workers
-			.Where(item => item.FunctionOffsets.Count > 0 && item.FunctionOffsets.Min() > start)
-			.Select(item => item.FunctionOffsets.Min())
+			.Where(item => item.FunctionOffsets.Any(o => o >= 0) && item.FunctionOffsets.Where(o => o >= 0).Min() > start)
+			.Select(item => item.FunctionOffsets.Where(o => o >= 0).Min())
 			.DefaultIfEmpty(DataModel.AiDocument.ScriptCodeLength)
 			.Min();
 		return (start, end);
@@ -1060,6 +1110,7 @@ public partial class MonEditor_Control : UserControl
 
     public bool SaveChanges()
     {
+        if (!HasSaveApproval()) return false;
         if (RunAiAction(DataModel.Save))
         {
             _contentBaseline = DataModel.CaptureContentSnapshot();
@@ -1114,11 +1165,12 @@ public partial class MonEditor_Control : UserControl
     {
         if (TopLevel.GetTopLevel(this) is Main_Window owner &&
             !await owner.EnsureActiveProjectRegisteredAsync()) return;
-        SaveChanges();
+        if (await PrepareBattleScriptSaveAsync()) SaveChanges();
     }
 
     public void SaveToMaster(string masterPath)
     {
+        if (!HasSaveApproval()) throw new InvalidOperationException("Review Battle Script warnings before saving.");
         if (!RunAiAction(() => DataModel.SaveToMaster(masterPath)))
             throw new InvalidOperationException("Monster changes could not be prepared for Save As.");
     }
@@ -1147,6 +1199,8 @@ public partial class MonEditor_Control : UserControl
         {
             _rejectedAiHexDraft = null;
             AiRestoreRejectedHexButton.IsVisible = false;
+            if (_currentMessageText is "Manual change rejected and rolled back." or "Rejected edit restored for correction.")
+                ClearValidationResult(force: true);
             ShowMessageSuccess("Hex changes applied.",
                 "The manually edited hex was valid. Battle Logic and Script Instructions were rebuilt from the updated bytes so all three views now agree.\n\nThe monster file has not been changed yet. Press Save when you are ready to write these changes to disk.");
             if (changedRange.HasValue)
@@ -1375,7 +1429,6 @@ public partial class MonEditor_Control : UserControl
         AiFloatEditor.IsVisible = false;
 		AiGroupEditorPanel.Children.Clear();
 		AiGroupEditorPanel.IsVisible = false;
-		AiGroupApplyButton.IsVisible = false;
 		AiWorkerEditorPanel.IsVisible = false;
 		AiInstructionJumpButton.IsVisible = false;
 		_activeJumpInstruction = null;
@@ -1394,30 +1447,25 @@ public partial class MonEditor_Control : UserControl
 		AiSelectedInstructionText.Text = "";
 	}
 
-    private async void Button_RestoreOriginalAi(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    public bool CanRestoreLastOpenedScript => DataModel.CanRestoreLastOpenedScript;
+
+    public async System.Threading.Tasks.Task RestoreLastOpenedScriptAsync(Window owner)
     {
-        ClearValidationResult();
-        if (TopLevel.GetTopLevel(this) is not Window owner) return;
-        bool confirmed = await AiRevertConfirmationWindow.Show(owner, "Revert Battle Script",
-            "This will discard all Battle Script changes made since this monster was opened and immediately save the restored Battle Script to the monster file. Stats, loot, text, audio, and other monster data will not be changed.",
-            DataModel.MonsterPath + " (Battle Script captured when opened)", "Revert and Save",
-            "Confirming will immediately write the restored Battle Script to the monster file.");
-        if (!confirmed) { AiStatusText.Text = "Revert was cancelled."; return; }
+        if (!IsBattleScriptTabActive || !CanRestoreLastOpenedScript) return;
+        bool confirmed = await AiRevertConfirmationWindow.Show(owner, "Restore to Last Opened State",
+            "This restores the Battle Script captured when this monster was opened and immediately saves it. " +
+            "Other saved monster sections remain unchanged. The editor will reload; unsaved edits elsewhere in this monster will be discarded.",
+            DataModel.MonsterPath + " (Battle Script captured when opened)", "Restore and Save",
+            "Confirming writes the restored Battle Script to the project monster file.");
+        if (!confirmed) return;
         try
         {
-            AiEditSnapshot before = CaptureAiEditSnapshot();
-            DataModel.RecordAiUndoCheckpoint("Revert");
             DataModel.RestoreOriginalAiAndSave();
-            RefreshAfterRevert(false);
-            RefreshNavigationAfterDocumentChange(preferredWorkerIndex: before.WorkerIndex,
-                preferredFunctionIndex: before.FunctionIndex);
-            HighlightRestoredAiChange(before.Bytes, before.ScriptCode);
-            AiStatusText.Text = DataModel.AiStatus;
+            ClearValidationResult(force: true);
+            ShowMessageSuccess("Battle Script restored and saved.");
+            SectionRecoveryCompleted?.Invoke(this, EventArgs.Empty);
         }
-        catch (Exception ex)
-        {
-            AiStatusText.Text = "ERROR: " + ex.Message;
-        }
+        catch (Exception ex) { ShowMessageError("The Battle Script could not be restored.", ex.Message); }
     }
 
     public void UndoBattleScript() => Button_UndoAi(null, new Avalonia.Interactivity.RoutedEventArgs());
@@ -1438,6 +1486,8 @@ public partial class MonEditor_Control : UserControl
             RefreshNavigationAfterDocumentChange(preferredWorkerIndex: workerIndex,
                 preferredFunctionIndex: functionIndex);
             HighlightRestoredAiChange(beforeBytes, beforeCode);
+            SetDirty(DataModel.HasUnsavedAiChanges ||
+                (_contentBaseline is not null && !SameContent(_contentBaseline, DataModel.CaptureContentSnapshot())));
             PublishHistoryStatus(DataModel.AiStatus);
         }
         catch (Exception ex) { AiStatusText.Text = "ERROR: " + ex.Message; }
@@ -1459,6 +1509,8 @@ public partial class MonEditor_Control : UserControl
             RefreshNavigationAfterDocumentChange(preferredWorkerIndex: workerIndex,
                 preferredFunctionIndex: functionIndex);
             HighlightRestoredAiChange(beforeBytes, beforeCode);
+            SetDirty(DataModel.HasUnsavedAiChanges ||
+                (_contentBaseline is not null && !SameContent(_contentBaseline, DataModel.CaptureContentSnapshot())));
             PublishHistoryStatus(DataModel.AiStatus);
         }
         catch (Exception ex) { AiStatusText.Text = "ERROR: " + ex.Message; return; }
@@ -1732,21 +1784,31 @@ public partial class MonEditor_Control : UserControl
 
     public async System.Threading.Tasks.Task RestoreEntireOriginalAsync(Window owner)
     {
-        if (!await RecoverySource_Util.EnsureConfiguredAsync(owner)) return;
-        string? vanillaPath = VanillaReference_Service.ResolveProjectFile(DataModel.MonsterPath);
-        if (vanillaPath is null) throw new InvalidOperationException("The matching original monster file is unavailable.");
-        RecoveryFileVerification verification = VanillaReference_Service.VerifyProjectFile(DataModel.MonsterPath);
-        string explanation = "This will replace every section of the selected monster, including Status, Loot, " +
-            "Battle Script, text, audio, and all other data. All modifications to this monster will be discarded." +
-            VanillaReference_Service.BuildRestoreTrustNotice([verification]);
-        bool confirmed = await AiRevertConfirmationWindow.Show(owner, "Restore Entire Original Monster",
-            explanation, vanillaPath, verification.RequiresWarning ? "Restore Entire Unverified File" : "Restore Entire Monster",
-            "Confirming will immediately replace the complete project monster file.");
-        if (!confirmed) return;
-        vanillaPath = VanillaReference_Service.ResolveAuthorizedProjectFile(
-            DataModel.MonsterPath, verification.RequiresWarning);
-        DataModel.RestoreOriginalSectionAndSave(vanillaPath, MonsterRecoverySection.EntireMonster);
-        SectionRecoveryCompleted?.Invoke(this, EventArgs.Empty);
+        try
+        {
+            if (!await RecoverySource_Util.EnsureConfiguredAsync(owner)) return;
+            string? vanillaPath = VanillaReference_Service.ResolveProjectFile(DataModel.MonsterPath);
+            if (vanillaPath is null) throw new InvalidOperationException("The matching original monster file is unavailable.");
+            RecoveryFileVerification verification = VanillaReference_Service.VerifyProjectFile(DataModel.MonsterPath);
+            string explanation = "This will replace every section of the selected monster, including Status, Loot, " +
+                "Battle Script, text, audio, and all other data. All modifications to this monster will be discarded." +
+                VanillaReference_Service.BuildRestoreTrustNotice([verification]);
+            bool confirmed = await AiRevertConfirmationWindow.Show(owner, "Restore Entire Original Monster",
+                explanation, vanillaPath, verification.RequiresWarning ? "Restore Entire Unverified File" : "Restore Entire Monster",
+                "Confirming will immediately replace the complete project monster file.");
+            if (!confirmed) return;
+            vanillaPath = VanillaReference_Service.ResolveAuthorizedProjectFile(
+                DataModel.MonsterPath, verification.RequiresWarning);
+            DataModel.RestoreOriginalSectionAndSave(vanillaPath, MonsterRecoverySection.EntireMonster);
+            SectionRecoveryCompleted?.Invoke(this, EventArgs.Empty);
+        }
+        catch (Exception ex)
+        {
+            string message = ex.Message + "\n\nCheck Recovery > Select Original Game Files and choose a folder containing this monster. " +
+                "If the file is locked, close the other program and try again.";
+            ShowMessageError("Could not restore the original monster.", message);
+            await AiMessageDetailsWindow.Show(owner, "Could not restore the original monster", message);
+        }
     }
 
     private void RefreshAfterRevert(bool refreshWholeMonster, bool preserveClipboard = false)
@@ -1785,7 +1847,6 @@ public partial class MonEditor_Control : UserControl
         AiReferenceTypeEditor.IsVisible = false;
         AiFloatEditor.IsVisible = false;
         AiGroupEditorPanel.IsVisible = false;
-        AiGroupApplyButton.IsVisible = false;
     }
 
     private void AiInstruction_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -1818,34 +1879,10 @@ public partial class MonEditor_Control : UserControl
 			ActivateInstructionEditor(instruction);
 	}
 
-	private void ActivateInstructionEditor(AtelInstruction instruction)
-	{
-		FocusSelectionEditor();
-		// Ordinary instruction editing should not retain the worker navigation row.
-		// Destination-picking mode keeps only its dedicated Apply/Cancel row visible.
-		AiWorkerEditorPanel.IsVisible = _choosingWorkerJumpDestination;
-		_logicSelectionOwner = AiLogicSelectionOwner.Instruction;
-		UpdateWorkerJumpActionVisibility();
-		AiManualOperandEditor.IsVisible = instruction.HasOperand;
-        ClearValidationResult();
-        AiGroupEditorPanel.IsVisible = false;
-        AiGroupApplyButton.IsVisible = false;
-		_selectedInstruction = instruction;
-        SelectStatementForInstruction(_selectedInstruction);
-		SetInstructionSelectionSummary(_selectedInstruction);
-        AiOperandText.Text = _selectedInstruction.HasOperand ? $"0x{_selectedInstruction.Operand:X4}" : "";
-        AiOperandText.IsEnabled = _selectedInstruction.HasOperand;
-        UpdateMeaningEditor(_selectedInstruction);
-		_activeJumpInstruction = IsJumpInstruction(_selectedInstruction) ? _selectedInstruction : null;
-		AiInstructionJumpButton.IsVisible = _activeJumpInstruction != null;
-        if (DataModel.AiDocument != null)
-        {
-            int chunkOffset = DataModel.AiDocument.ScriptCodeOffset + _selectedInstruction.Offset;
-            SelectAiHexRange(chunkOffset, _selectedInstruction.Bytes.Length);
-			UpdateJumpDestinationHighlight([_selectedInstruction]);
-			ShowSelectionInfo($"Selected script offset 0x{_selectedInstruction.Offset:X4}; highlighted Battle Script offset 0x{chunkOffset:X}.");
-			PreviewWorkerJumpDestination(_selectedInstruction.Offset, _selectedInstruction.OpcodeName);
-        }
+    private void ActivateInstructionEditor(AtelInstruction instruction)
+    {
+        var statement = DataModel.AiDocument?.Statements.FirstOrDefault(s => s.Offset <= instruction.Offset && s.Offset + s.ByteLength > instruction.Offset);
+        if (statement != null) ActivateStatementEditor(statement);
     }
 
 	private void SetInstructionSelectionSummary(AtelInstruction instruction)
@@ -1859,7 +1896,7 @@ public partial class MonEditor_Control : UserControl
 	{
 		int chunkOffset = (DataModel.AiDocument?.ScriptCodeOffset ?? 0) + statement.Offset;
 		AiSelectedInstructionText.Text =
-			$"Group • Script 0x{statement.Offset:X4} • Battle Script 0x{chunkOffset:X4} • {statement.ByteLength} bytes • {statement.Instructions.Count} instructions";
+			$"Line • Script 0x{statement.Offset:X4} • Battle Script 0x{chunkOffset:X4} • {statement.ByteLength} bytes • {statement.Instructions.Count} instructions";
 	}
 
     private void AiStatement_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -1940,7 +1977,6 @@ public partial class MonEditor_Control : UserControl
 		_selectedInstruction = null;
 		AiManualOperandEditor.IsVisible = false;
 		AiGroupEditorPanel.IsVisible = false;
-		AiGroupApplyButton.IsVisible = false;
 		int start = statements[0].Offset;
 		int end = statements[^1].Offset + statements[^1].ByteLength;
 		SelectAiHexRange(DataModel.AiDocument.ScriptCodeOffset + start, end - start);
@@ -1968,28 +2004,11 @@ public partial class MonEditor_Control : UserControl
         int end = statements[^1].Offset + statements[^1].ByteLength;
         AtelInstruction[] rangeInstructions = statements.SelectMany(item => item.Instructions).ToArray();
         bool omitsProtectedReturn = false;
-        AtelInstruction? protectedReturn =
-            rangeInstructions.FirstOrDefault(instruction => instruction.Opcode == 0x3C);
-        if (protectedReturn != null)
-        {
-            bool canCopyEditablePrefix = statements.Length == 1 &&
-                ReferenceEquals(protectedReturn, rangeInstructions[^1]) &&
-                protectedReturn.Offset > start;
-            if (!canCopyEditablePrefix)
-            {
-                ShowMessageError("RETURN cannot be copied.",
-                    "RETURN (3C) ends a function and is protected from being placed on the Script Clipboard. This selection cannot be reduced to one continuous editable range. Select a group with editable instructions before its final RETURN.");
-                return;
-            }
-            omitsProtectedReturn = true;
-            end = protectedReturn.Offset;
-            rangeInstructions = rangeInstructions
-                .Where(instruction => instruction.Offset < end).ToArray();
-        }
+
         int workerIndex = DataModel.AiDocument.GetWorkerIndexForCodeOffset(statements[0].Offset);
         bool crossesWorkerBoundary = statements.Any(item =>
             DataModel.AiDocument.GetWorkerIndexForCodeOffset(item.Offset) != workerIndex);
-        AtelWorker worker = DataModel.AiDocument.Workers.First(item => item.Index == workerIndex);
+        AtelWorker worker = DataModel.AiDocument.Workers.FirstOrDefault(item => item.Index == workerIndex) ?? new AtelWorker { Index = -1 };
         int functionIndex = GetWorkerFunctionIndex(worker, statements[0].Offset);
         bool crossesFunctionBoundary =
             statements.Any(item => GetWorkerFunctionIndex(worker, item.Offset) != functionIndex);
@@ -2002,7 +2021,7 @@ public partial class MonEditor_Control : UserControl
             .Where(instruction =>
             {
                 int ownerIndex = DataModel.AiDocument.GetWorkerIndexForCodeOffset(instruction.Offset);
-                AtelWorker owner = DataModel.AiDocument.Workers.First(item => item.Index == ownerIndex);
+                AtelWorker owner = DataModel.AiDocument.Workers.FirstOrDefault(item => item.Index == ownerIndex) ?? new AtelWorker { Index = -1 };
                 return instruction.Operand >= owner.JumpCount;
             })
             .Select(instruction => instruction.Operand)
@@ -2061,7 +2080,7 @@ public partial class MonEditor_Control : UserControl
             .Select(instruction =>
             {
                 int ownerIndex = DataModel.AiDocument.GetWorkerIndexForCodeOffset(instruction.Offset);
-                AtelWorker owner = DataModel.AiDocument.Workers.First(item => item.Index == ownerIndex);
+                AtelWorker owner = DataModel.AiDocument.Workers.FirstOrDefault(item => item.Index == ownerIndex) ?? new AtelWorker { Index = -1 };
                 int destinationOffset = instruction.Operand < owner.JumpCount
                     ? owner.JumpOffsets[instruction.Operand]
                     : -1;
@@ -2093,7 +2112,7 @@ public partial class MonEditor_Control : UserControl
 
     private static int GetWorkerFunctionIndex(AtelWorker worker, int scriptOffset) =>
         worker.FunctionOffsets.Select((offset, index) => (offset, index))
-            .Where(item => item.offset <= scriptOffset)
+            .Where(item => item.offset >= 0 && item.offset <= scriptOffset)
             .OrderByDescending(item => item.offset)
             .Select(item => item.index)
             .FirstOrDefault(-1);
@@ -2209,7 +2228,7 @@ public partial class MonEditor_Control : UserControl
             controlFlowWarning = string.Join(" ", new[]
             {
                 controlFlowWarning,
-                "Function or jump entries point inside the selected destination. They will be remapped to corresponding instruction positions inside the replacement."
+                "Function or jump entries point inside the selected destination. Removed interior destinations will become unresolved and be reported before saving."
             }.Where(text => !string.IsNullOrEmpty(text)));
         if (!await ConfirmUnresolvedClipboardReferences(destination, controlFlowWarning)) return;
         try
@@ -2235,26 +2254,7 @@ public partial class MonEditor_Control : UserControl
     }
 
     private bool CanReplaceSelectionAt(AtelStatement[] destinations)
-    {
-        if (_battleScriptClipboard == null || DataModel.AiDocument == null ||
-            destinations.Length == 0) return false;
-        if (_battleScriptClipboard.Statements.SelectMany(statement => statement.Instructions)
-            .Any(instruction => instruction.Opcode == 0x3C))
-        {
-            ShowMessageError("RETURN cannot be pasted.",
-                "The Script Clipboard contains protected RETURN (3C) data. Copy the source again so the clipboard contains only editable instructions.");
-            return false;
-        }
-        if (destinations.SelectMany(statement => statement.Instructions)
-            .Any(instruction => instruction.Opcode == 0x3C))
-        {
-            ShowMessageError("RETURN cannot be replaced.",
-                "The selected Battle Logic contains protected RETURN (3C). Delete or copy the editable instructions around RETURN instead; the RETURN instruction itself must remain in place.");
-            return false;
-        }
-        int workerIndex = DataModel.AiDocument.GetWorkerIndexForCodeOffset(destinations[0].Offset);
-        return true;
-    }
+    { return _battleScriptClipboard != null && DataModel.AiDocument != null && destinations.Length > 0; }
 
     private async System.Threading.Tasks.Task<bool> ConfirmUnresolvedClipboardReferences(
         AtelStatement destination, string? controlFlowWarning = null)
@@ -2263,7 +2263,7 @@ public partial class MonEditor_Control : UserControl
 
         int destinationWorkerIndex = DataModel.AiDocument.GetWorkerIndexForCodeOffset(destination.Offset);
         AtelWorker destinationWorker = DataModel.AiDocument.Workers
-            .First(item => item.Index == destinationWorkerIndex);
+            .FirstOrDefault(item => item.Index == destinationWorkerIndex) ?? new AtelWorker { Index = -1 };
         int destinationFunctionIndex = GetWorkerFunctionIndex(destinationWorker, destination.Offset);
         bool originalFunction = IsClipboardFromCurrentMonster() &&
             destinationWorkerIndex == _battleScriptClipboard.SourceWorkerIndex &&
@@ -2319,11 +2319,11 @@ public partial class MonEditor_Control : UserControl
         }
         if (internalBranchesNeedPortableRemap)
             details.Add("Internal jump points: the editor will create destination jump entries when possible. " +
-                "If the destination jump table cannot be expanded, the original jump operands will be preserved for manual correction.");
+                "If the destination jump table cannot be expanded, these branches will be marked unresolved for manual correction.");
         if (missingVariables.Length > 0)
             details.Add($"Missing variables: {string.Join(", ", missingVariables.Select(value => $"variable[0x{value:X4}]"))}");
         if (unresolvedFloats.Length > 0)
-            details.Add($"Unmapped numeric values (original indices will be preserved): " +
+            details.Add($"Numeric values requiring new float-table entries: " +
                 $"{string.Join(", ", unresolvedFloats.Select(value => value.ToString(CultureInfo.InvariantCulture)))}");
         if (!string.IsNullOrEmpty(controlFlowWarning))
             details.Add($"Control flow: {controlFlowWarning}");
@@ -2389,14 +2389,7 @@ public partial class MonEditor_Control : UserControl
             preserveUnresolvedFloatIndices: true, preserveUnresolvedBranchIndices: true);
     }
 
-    private static void EnsureClipboardContainsNoReturn()
-    {
-        if (_battleScriptClipboard?.Statements
-            .SelectMany(statement => statement.Instructions)
-            .Any(instruction => instruction.Opcode == 0x3C) == true)
-            throw new InvalidOperationException(
-                "The Script Clipboard contains protected RETURN (3C) data and cannot be pasted. Copy the source again so only editable instructions are included.");
-    }
+    private static void EnsureClipboardContainsNoReturn() { }
 
     private bool IsClipboardFromCurrentMonster() =>
         _battleScriptClipboard != null &&
@@ -2411,21 +2404,12 @@ public partial class MonEditor_Control : UserControl
             AiCopiedStatementText.IsVisible = false;
             return;
         }
-        string source = IsClipboardFromCurrentMonster()
-            ? _battleScriptClipboard.SourceMonsterName
-            : $"{_battleScriptClipboard.SourceMonsterName} → current monster";
-        string sourceScope = _battleScriptClipboard.SourceFunctionIndex < 0
-            ? "multiple workers"
-            : $"w{_battleScriptClipboard.SourceWorkerIndex:X2}:f{_battleScriptClipboard.SourceFunctionIndex:X2}";
-        AiCopiedStatementText.Text =
-            $"{source} • {sourceScope} • " +
-            $"{_battleScriptClipboard.Statements.Count} logic • " +
-            $"{_battleScriptClipboard.InstructionCount} instruction(s) • " +
-            $"{_battleScriptClipboard.ByteLength} bytes • " +
-            $"{_battleScriptClipboard.Floats.Select(item => item.ValueBits).Distinct().Count()} float value(s) • " +
-            (_battleScriptClipboard.HasExternalBranches
-                ? "source-function only"
-                : "portable");
+        int count = _battleScriptClipboard.Statements.Count;
+        AiCopiedStatementText.Text = $"{count} {(count == 1 ? "Line" : "Lines")} • Ready to Paste • " +
+            (_battleScriptClipboard.HasExternalBranches ? "This File Only" : "Any File");
+        ToolTip.SetTip(AiCopiedStatementText, _battleScriptClipboard.HasExternalBranches
+            ? "This copy contains jumps outside the copied lines. Destinations may need review even within this file."
+            : "The copied lines can be used in another file. The editor will check their references when pasted.");
         AiCopiedStatementText.IsVisible = AiHideStatements.IsChecked != true;
     }
 
@@ -2448,56 +2432,12 @@ public partial class MonEditor_Control : UserControl
             reference.SourceIndex, reference.ValueBits)).ToArray();
     }
 
-    private async void Button_DeleteStatement(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void Button_DeleteStatement(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        ClearValidationResult();
-        if (DataModel.AiDocument == null || AiStatementList.SelectedItem is not AtelStatement statement)
-        {
-            AiStatusText.Text = "Select a Battle Logic statement to delete.";
-			FocusMessages();
-            return;
-        }
-        if (TopLevel.GetTopLevel(this) is not Window owner) return;
-
-        bool confirmed = _suppressDeleteStatementWarning;
-        if (!confirmed)
-        {
-            bool preservesReturn = statement.Instructions.Any(instruction => instruction.Opcode == 0x3C);
-            bool removesJumpReference = statement.Instructions.Any(instruction =>
-                instruction.Opcode is 0xB0 or 0xB1 or 0xB2 or 0xD5 or 0xD6 or 0xD7);
-            string description = $"Statement at script offset 0x{statement.Offset:X4} ({statement.ByteLength} bytes)\n{statement.Display}";
-            DeleteStatementConfirmationResult result = await AiDeleteStatementConfirmationWindow.Show(owner,
-                (preservesReturn
-                    ? "This group contains a protected RETURN (3C). Only the editable instructions before RETURN will be deleted; RETURN will remain in place. "
-                    : "This will remove the complete selected statement. ") +
-                (removesJumpReference
-                    ? "The selected jump reference will be removed, but its jump-table destination will be retained unchanged. "
-                    : "") +
-                "Every later function and jump-table offset will be rebuilt. Function entries, incoming jump destinations, and protected terminators are still refused.\n\n" +
-                "Use Undo if you want to reverse this deletion.", description);
-            confirmed = result.Confirmed;
-            if (confirmed && result.DoNotShowAgain)
-            {
-                _suppressDeleteStatementWarning = true;
-                SaveLogicVisibilityPreferences();
-            }
-        }
-        if (!confirmed) { AiStatusText.Text = "Statement deletion was cancelled."; return; }
-
-        try
-        {
-            int deletedOffset = statement.Offset;
-            AiEditSnapshot before = CaptureAiEditSnapshot();
-            DataModel.RecordAiUndoCheckpoint("delete Battle Logic statement", "Group", deletedOffset);
-            DataModel.DeleteStatement(deletedOffset);
-            CompleteAiEdit(before);
-            AiStatusText.Text = DataModel.AiStatus;
-        }
-		catch (Exception ex)
-        {
-			FocusMessages();
-			ShowMessageError("The statement could not be deleted.", ex.Message);
-        }
+        var rows = GetContiguousSelectedStatements();
+        if (rows.Length == 0) { ShowMessageError("Select the lines to delete."); return; }
+        ApplyReworkEdit("Deleted Battle Logic", rows[0].Offset,
+            doc => doc.RewriteCode(rows[0].Offset, rows[^1].Offset + rows[^1].ByteLength, []));
     }
 
 	private void ActivateStatementEditor(AtelStatement statement)
@@ -2506,7 +2446,7 @@ public partial class MonEditor_Control : UserControl
 		FocusSelectionEditor();
 		// Ordinary statement editing should not retain the worker navigation row.
 		// Destination-picking mode keeps only its dedicated Apply/Cancel row visible.
-		AiWorkerEditorPanel.IsVisible = _choosingWorkerJumpDestination;
+		AiWorkerEditorPanel.IsVisible = true;
 		_logicSelectionOwner = AiLogicSelectionOwner.Statement;
 		UpdateWorkerJumpActionVisibility();
 		AiManualOperandEditor.IsVisible = false;
@@ -2518,7 +2458,7 @@ public partial class MonEditor_Control : UserControl
             AiInstructionList.SelectedItems.Clear();
             foreach (AtelInstruction instruction in statement.Instructions)
                 AiInstructionList.SelectedItems.Add(instruction);
-            AiInstructionList.ScrollIntoView(statement.Instructions[0]);
+
             _selectedInstruction = null;
 			SetStatementSelectionSummary(statement);
             AiOperandText.Text = "";
@@ -2545,6 +2485,7 @@ public partial class MonEditor_Control : UserControl
 
     private void BuildGroupEditors(AtelStatement statement)
     {
+        _invalidLineInputs.Clear();
         AiGroupEditorPanel.Children.Clear();
         _groupOperandEditors.Clear();
 		_activeJumpInstruction = statement.Instructions.LastOrDefault(IsJumpInstruction);
@@ -2552,7 +2493,6 @@ public partial class MonEditor_Control : UserControl
         if (TryBuildScaleGroupEditor(statement))
         {
             AiGroupEditorPanel.IsVisible = true;
-            AiGroupApplyButton.IsVisible = true;
             return;
         }
 		var fieldRow = new WrapPanel
@@ -2564,130 +2504,33 @@ public partial class MonEditor_Control : UserControl
         {
 			(string? role, OperandChoice[] choices) = GetSemanticChoices(instruction);
 			if (role == null) continue;
+            if (instruction.Opcode == 0xAF && DataModel.AiDocument!.TryGetFloatConstant(instruction.Operand, out float decimalValue))
+            {
+                var decimalField = CreateCompactOperandField(role, [], instruction, QueueGroupDropdownApply,
+                    caption: LiveFieldCaption(role, instruction));
+                var input = decimalField.Input!;
+                input.Text = decimalValue.ToString("R", CultureInfo.InvariantCulture);
+                input.Watermark = "Number (for example 3.5)";
+                ToolTip.SetTip(input, "Edits this instruction's decimal value. Other instructions that share the value are preserved.");
+                AttachSimpleLiveInput(input, instruction.Offset, statement.Offset, instruction.Operand, isolateSharedFloat: true);
+                fieldRow.Children.Add(decimalField.Panel);
+                _groupOperandEditors.Add(new GroupOperandEditor(instruction.Offset, role, null, input, null, instruction.Operand));
+                continue;
+            }
 			bool isJumpField = role == "Jump" && IsJumpInstruction(instruction);
-			var field = new StackPanel
-			{
-				Orientation = Avalonia.Layout.Orientation.Vertical,
-				Width = 190,
-				HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
-				Margin = new Avalonia.Thickness(4, 0)
-			};
-			var label = new TextBlock
-			{
-				Text = IsActorReferenceRole(role) ? "Actor reference:" : role + ":",
-				VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-				HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
-				Margin = new Avalonia.Thickness(0, 0, 0, 3)
-			};
-            ComboBox? options = null;
-            ComboBox? referenceKind = null;
-            TextBox? valueText = null;
-            if (IsActorReferenceRole(role))
-            {
-                referenceKind = new ComboBox
-                {
-                    ItemsSource = ActorReferenceKinds,
-                    Width = 190,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
-                    Margin = new Avalonia.Thickness(0, 0, 0, 4)
-                };
-                options = new ComboBox
-                {
-                    Width = 190,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
-                };
-                ActorReferenceKindChoice detected = DetectActorReferenceKind(instruction);
-                referenceKind.SelectedItem = detected;
-                PopulateActorReferenceOptions(options, detected, instruction);
-                referenceKind.SelectionChanged += (_, _) =>
-                {
-                    if (referenceKind.SelectedItem is ActorReferenceKindChoice kind)
-                        PopulateActorReferenceOptions(options, kind, instruction, selectFirst: true);
-                    QueueGroupDropdownApply();
-                };
-            }
-            else if (IsCommandRole(role))
-            {
-                referenceKind = new ComboBox
-                {
-                    ItemsSource = CommandEditorKinds,
-                    Width = 190,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
-                    Margin = new Avalonia.Thickness(0, 0, 0, 4)
-                };
-                options = new ComboBox
-                {
-                    Width = 190,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
-                };
-                CommandEditorKindChoice detected = DetectCommandEditorKind(instruction);
-                referenceKind.SelectedItem = detected;
-                PopulateCommandOptions(options, detected, instruction);
-                referenceKind.SelectionChanged += (_, _) =>
-                {
-                    if (referenceKind.SelectedItem is CommandEditorKindChoice kind)
-                        PopulateCommandOptions(options, kind, instruction, selectFirst: true);
-                    QueueGroupDropdownApply();
-                };
-            }
-            else if (IsStatPropertyRole(role))
-            {
-                referenceKind = new ComboBox
-                {
-                    ItemsSource = StatPropertyGroups,
-                    Width = 190,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
-                    Margin = new Avalonia.Thickness(0, 0, 0, 4)
-                };
-                options = new ComboBox
-                {
-                    Width = 190,
-                    HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
-                };
-                StatPropertyGroupChoice detected = DetectStatPropertyGroup(instruction);
-                referenceKind.SelectedItem = detected;
-                PopulateStatPropertyOptions(options, detected, instruction);
-                referenceKind.SelectionChanged += (_, _) =>
-                {
-                    if (referenceKind.SelectedItem is StatPropertyGroupChoice group)
-                        PopulateStatPropertyOptions(options, group, instruction, selectFirst: true);
-                    QueueGroupDropdownApply();
-                };
-            }
-            else if (choices.Length > 0)
-            {
-				options = new ComboBox
-				{
-					ItemsSource = choices,
-					Width = 190,
-					HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch
-				};
-                options.SelectedItem = role == "Comparison"
-                    ? choices.FirstOrDefault(choice => choice.Opcode == instruction.Opcode)
-                    : choices.FirstOrDefault(choice => choice.Value == instruction.Operand && choice.Opcode == instruction.Opcode);
-            }
-            else
-            {
-				valueText = new TextBox
-				{
-					Text = $"0x{instruction.Operand:X4}", Width = 190,
-					HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
-					FontFamily = new FontFamily("Consolas")
-				};
-			}
-			field.Children.Add(label);
-			if (referenceKind != null) field.Children.Add(referenceKind);
-			if (options != null) field.Children.Add(options);
-			if (valueText != null) field.Children.Add(valueText);
-			if (options != null)
-				options.SelectionChanged += (_, _) => QueueGroupDropdownApply();
+            var compact = CreateCompactOperandField(role, choices, instruction, QueueGroupDropdownApply, caption: LiveFieldCaption(role, instruction));
+            var field = compact.Panel;
+            var options = compact.Options;
+            var valueText = compact.Input;
+            var referenceKind = compact.Category;
+            if (valueText != null) AttachSimpleLiveInput(valueText, instruction.Offset, statement.Offset);
 			fieldRow.Children.Add(field);
 			if (isJumpField)
 			{
 				var jumpButton = new Button
 				{
-					Content = "Go to Jump",
-					Width = 105,
+					Content = "Go to Destination",
+					Width = 140,
 					Margin = new Avalonia.Thickness(4, 20, 4, 0),
 					HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left
 				};
@@ -2699,12 +2542,10 @@ public partial class MonEditor_Control : UserControl
         if (_groupOperandEditors.Count == 0)
         {
             AiGroupEditorPanel.IsVisible = false;
-            AiGroupApplyButton.IsVisible = false;
             return;
         }
 		AiGroupEditorPanel.Children.Add(fieldRow);
         AiGroupEditorPanel.IsVisible = true;
-        AiGroupApplyButton.IsVisible = _groupOperandEditors.Any(editor => editor.ValueText != null);
     }
 
     private void QueueGroupDropdownApply()
@@ -2766,15 +2607,17 @@ public partial class MonEditor_Control : UserControl
             field.Children.Add(valueText);
             row.Children.Add(field);
             AtelInstruction first = linked.First().Instruction;
+            AttachSimpleLiveInput(valueText, first.Offset, statement.Offset, linked.Key);
             _groupOperandEditors.Add(new GroupOperandEditor(first.Offset, axisLabel, null, valueText, null, linked.Key));
         }
         if (_groupOperandEditors.Count == 1 && statement.Instructions.Take(3).Select(i => i.Operand).Distinct().Count() == 1)
         {
             var warning = new TextBlock
             {
-                Text = "Shared value: changing it changes X, Y, and Z together.", Foreground = Brushes.Orange,
+                Text = "Shared value: changing it changes X, Y, and Z together.",
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center
             };
+            warning.Classes.Add("infoNote");
             AiGroupEditorPanel.Children.Add(warning);
         }
         return _groupOperandEditors.Count > 0;
@@ -2798,11 +2641,11 @@ public partial class MonEditor_Control : UserControl
                 {
                     if (_autoApplyingStructuredEdit)
                         continue;
-                    DataModel.ApplyFloatConstant(editor.InstructionOffset, editor.FloatIndex.Value, editor.ValueText.Text ?? "");
-                    changedFloatIndices.Add(editor.FloatIndex.Value);
+                    DataModel.ApplyFloatConstant(editor.InstructionOffset, current.Operand, editor.ValueText.Text ?? "");
+                    changedFloatIndices.Add(current.Operand);
                     continue;
                 }
-                if (editor.Options?.SelectedItem is OperandChoice choice)
+                if (editor.Options is { IsVisible: true, SelectedItem: OperandChoice choice })
                 {
                     if (editor.Role == "Comparison")
                         replacements.Add(new AtelInstructionReplacement(editor.InstructionOffset, choice.Opcode, 0));
@@ -2911,7 +2754,7 @@ public partial class MonEditor_Control : UserControl
         if (!isFloatReference) return;
         int references = DataModel.AiDocument!.GetFloatReferenceCount(instruction.Operand);
         string parameter = GetFloatParameterName(instruction);
-        AiFloatInfoText.Text = $"{parameter} - shared float 0x{instruction.Operand:X4} ({references} reference{(references == 1 ? "" : "s")}):";
+        AiFloatInfoText.Text = $"{parameter} — Shared Float:";
         AiFloatValueText.Text = value.ToString("0.0#####", CultureInfo.InvariantCulture);
         AiFloatWarningText.Text = references > 1
             ? $"Shared value: changing it changes all {references} linked parameters."
@@ -2941,32 +2784,74 @@ public partial class MonEditor_Control : UserControl
     private (string? Role, OperandChoice[] Choices) GetSemanticChoices(AtelInstruction instruction)
     {
         if (DataModel.AiDocument == null) return (null, []);
+        if (instruction.IsCommandOperand)
+            return ("Command", DataModel.AiCommandNames
+                .Select(x => new OperandChoice(x.Value, x.Key, instruction.Opcode, $"{x.Value} - 0x{x.Key:X4}")).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Value).ToArray());
         if (instruction.Opcode is >= 0x06 and <= 0x0F)
             return ("Comparison", [new("Equal ==", 0x06, 0x06), new("Not equal !=", 0x07, 0x07),
-                new("Greater than >", 0x08, 0x08), new("Less than <", 0x09, 0x09),
-                new("Greater than >", 0x0A, 0x0A), new("Less than <", 0x0B, 0x0B),
-                new("Greater/equal >=", 0x0C, 0x0C), new("Less/equal <=", 0x0D, 0x0D),
-                new("Greater/equal >=", 0x0E, 0x0E), new("Less/equal <=", 0x0F, 0x0F)]);
+                new("Greater Than (Unsigned) >", 0x08, 0x08), new("Less Than (Unsigned) <", 0x09, 0x09),
+                new("Greater Than >", 0x0A, 0x0A), new("Less Than <", 0x0B, 0x0B),
+                new("Greater Than or Equal (Unsigned) >=", 0x0C, 0x0C), new("Less Than or Equal (Unsigned) <=", 0x0D, 0x0D),
+                new("Greater Than or Equal >=", 0x0E, 0x0E), new("Less Than or Equal <=", 0x0F, 0x0F)]);
         if (instruction.Opcode is 0xB0 or 0xB1 or 0xB2 or 0xD5 or 0xD6 or 0xD7)
         {
 			int workerIndex = DataModel.AiDocument.GetWorkerIndexForCodeOffset(instruction.Offset);
-			AtelWorker? worker = DataModel.AiDocument.Workers.FirstOrDefault(item => item.Index == workerIndex);
-			if (worker == null) return ("Jump", []);
-			return ("Jump", worker.JumpOffsets.Select((scriptOffset, index) =>
-			{
-				int chunkOffset = DataModel.AiDocument.ScriptCodeOffset + scriptOffset;
-				string display = $"[0x{index:X4}]  j{index:X2} -> offset 0x{chunkOffset:X6}";
-				return new OperandChoice($"j{index:X2}", (ushort)index, instruction.Opcode, display);
-			}).ToArray());
+            return ("Jump", GetJumpChoices(workerIndex, instruction.Opcode));
         }
         if (instruction.Opcode is not (0x9F or 0xA0 or 0xA1 or 0xAE or 0xAF)) return (null, []);
         AtelInstruction[] all = DataModel.AiDocument.Instructions.ToArray();
         int selected = Array.IndexOf(all, instruction);
         if (selected < 0) return (null, []);
+        var statement = DataModel.AiDocument.Statements.FirstOrDefault(line => line.Instructions.Contains(instruction));
+        var parsed = statement == null ? null : ParseReadableStatement(statement);
+        // These branch forms use the same condition expressions, even though
+        // the Add/Change builder does not reconstruct their ending instructions.
+        if (parsed == null && statement?.Instructions.LastOrDefault()?.Opcode is 0xB1 or 0xB2 or 0xD5)
+            parsed = ParseReadableStatement(new AtelStatement(statement.Instructions.Take(statement.Instructions.Count - 1).ToArray(), ""));
+        var parent = parsed == null ? null : FindReadableParent(parsed.Expression, instruction.Offset);
+        // The value after readCommandProperty(Damage Type) is the comparison
+        // operand, not a call argument. Keep its original 16-bit literal encoding.
+        if (instruction.Opcode == 0xAE && selected >= 2 && selected + 1 < all.Length &&
+            all[selected - 2].Opcode == 0xAE && all[selected - 2].Operand == 0x0001 &&
+            all[selected - 1].Opcode == 0xB5 && all[selected - 1].Operand == 0x701A &&
+            all[selected + 1].Opcode is >= 0x06 and <= 0x0F &&
+            statement != null && statement.Instructions.Contains(all[selected - 2]) && statement.Instructions.Contains(all[selected + 1]))
+            return ("Damage Type", AtelDecompiler.DamageTypes
+                .Select(value => new OperandChoice(value.Value, value.Key, instruction.Opcode)).ToArray());
         if (instruction.Opcode == 0xAE && selected > 0 && selected + 1 < all.Length &&
             all[selected - 1].Opcode == 0xB5 && all[selected - 1].Operand == 0x00A9 && all[selected + 1].Opcode == 0x18)
             return ("Random range", Enumerable.Range(1, 256)
                 .Select(i => new OperandChoice($"0 to {i - 1}", (ushort)i, 0xAE)).ToArray());
+
+        if (parsed != null && instruction.Opcode is 0xAE or 0xAF or 0x9F)
+        {
+            if (parent?.Instruction.Opcode is 0xB5 or 0xD8)
+            {
+                // Use the existing expression parser to identify argument roots.
+                // A computed argument can contain several instructions; counting
+                // backwards from the call would assign controls to the wrong bytes.
+                all = parent.Arguments.Select(argument => argument.Instruction).Append(parent.Instruction).ToArray();
+                selected = Array.IndexOf(all, instruction);
+            }
+            else
+            {
+                if (instruction.Opcode == 0x9F) return ("Variable read", GetVariableChoices(instruction, 0x9F));
+                if (parent?.Instruction.Opcode is >= 0x06 and <= 0x0F && instruction.Opcode == 0xAE)
+                {
+                    var other = parent.Arguments.First(argument => argument.Instruction.Offset != instruction.Offset);
+                    if (other.Instruction.Opcode == 0xB5 && other.Arguments.Length == 2 && other.Arguments[1].Instruction.Opcode == 0xAE)
+                    {
+                        ushort property = other.Arguments[1].Instruction.Operand;
+                        if (other.Instruction.Operand == 0x700F) return GetStatValueChoices(property, instruction);
+                        if (other.Instruction.Operand == 0x701A && property == 1)
+                            return ("Damage Type", AtelDecompiler.DamageTypes.Select(value => new OperandChoice(value.Value, value.Key, instruction.Opcode)).ToArray());
+                    }
+                }
+                if (parent == null) return ("Assigned value", []);
+                if (parent.Arguments.Length == 1) return ("Value", []);
+                return (parent.Arguments[0].Instruction.Offset == instruction.Offset ? "Left value" : "Right value", []);
+            }
+        }
 
         for (int callIndex = selected + 1; callIndex < all.Length && callIndex <= selected + 12; callIndex++)
         {
@@ -2996,26 +2881,19 @@ public partial class MonEditor_Control : UserControl
             if (roles == null) continue;
             int firstArgument = callIndex - roles.Length;
             if (selected < firstArgument || selected >= callIndex) continue;
-            if (Enumerable.Range(firstArgument, roles.Length).Any(i => i < 0 || all[i].Opcode is not (0x9F or 0xAE or 0xAF))) continue;
+            if (parent == null && Enumerable.Range(firstArgument, roles.Length).Any(i => i < 0 || all[i].Opcode is not (0x9F or 0xAE or 0xAF))) continue;
             string role = roles[selected - firstArgument];
-            if (instruction.Opcode == 0xAF && !role.Contains("reference", StringComparison.OrdinalIgnoreCase))
-                role += " float reference";
+            if (role == "Unused") return (null, []);
+            if (instruction.Opcode == 0xAF) return (role == "Float reference" ? "Value" : role, []);
 			if (instruction.Opcode == 0x9F && role is not ("Target" or "Character" or "Group" or "Command source"))
 				return (role, GetVariableChoices(instruction, 0x9F));
             if (role == "Value" && call.Operand is 0x7018 or 0x70AB)
             {
                 int propertyArgument = call.Operand == 0x7018 ? firstArgument + 1 : firstArgument;
-                if (propertyArgument >= 0 && propertyArgument < all.Length)
+                if (propertyArgument >= 0 && propertyArgument < all.Length && all[propertyArgument].Opcode == 0xAE)
                 {
                     ushort property = all[propertyArgument].Operand;
-                    if (AtelStatProperties.BooleanProperties.Contains(property))
-                        return (role, [new("False", 0x0000, instruction.Opcode), new("True", 0x0001, instruction.Opcode)]);
-                    if (AtelStatProperties.CommandProperties.Contains(property))
-                        return ("Command", DataModel.AiCommandNames
-                            .Select(x => new OperandChoice(x.Value, x.Key, instruction.Opcode)).OrderBy(x => x.Value).ToArray());
-                    if (AtelStatProperties.EnumValues.TryGetValue(property, out IReadOnlyDictionary<ushort, string>? values))
-                        return (role, values.OrderBy(x => x.Key)
-                            .Select(x => new OperandChoice(x.Value, x.Key, instruction.Opcode)).ToArray());
+                    return GetStatValueChoices(property, instruction);
                 }
             }
             if (role == "Value" && call.Operand is 0x7009 or 0x7029)
@@ -3023,14 +2901,13 @@ public partial class MonEditor_Control : UserControl
             return role switch
             {
 				"Target" or "Character" or "Group" => (role, GetTargetChoices(instruction)),
-                "Stat property" => (role, AtelStatProperties.Names.Select(x => new OperandChoice(x.Value, x.Key)).OrderBy(x => x.Value).ToArray()),
-                "Property" => (role, AtelStatProperties.Names.Select(x => new OperandChoice(x.Value, x.Key)).OrderBy(x => x.Value).ToArray()),
-                "Command property" => (role, AtelDecompiler.CommandProperties.Select(x => new OperandChoice(x.Value, x.Key)).OrderBy(x => x.Value).ToArray()),
-                "Motion property" => (role, AtelDecompiler.MotionProperties.Select(x => new OperandChoice(x.Value, x.Key)).OrderBy(x => x.Value).ToArray()),
+                "Stat property" => (role, AtelStatProperties.Names.Select(x => new OperandChoice(x.Value, x.Key)).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Value).ToArray()),
+                "Property" => (role, AtelStatProperties.Names.Select(x => new OperandChoice(x.Value, x.Key)).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Value).ToArray()),
+                "Command property" => (role, AtelDecompiler.CommandProperties.Select(x => new OperandChoice(x.Value, x.Key)).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Value).ToArray()),
+                "Motion property" => (role, AtelDecompiler.MotionProperties.Select(x => new OperandChoice(x.Value, x.Key)).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Value).ToArray()),
                 "Selector" => (role, [new("Any/All", 0x0000), new("Highest", 0x0001), new("Lowest", 0x0002), new("Not", 0x0080)]),
-                "Command" => (role, DataModel.AiCommandNames.Select(x => new OperandChoice(x.Value, x.Key, instruction.Opcode)).OrderBy(x => x.Value).ToArray()),
-                "Disabled" => (role, [new("Enabled", 0x0000), new("Disabled", 0x0001)]),
-                "Visible" => (role, [new("Hidden", 0x0000), new("Visible", 0x0001)]),
+                "Command" => (role, DataModel.AiCommandNames.Select(x => new OperandChoice(x.Value, x.Key, instruction.Opcode, $"{x.Value} - 0x{x.Key:X4}")).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(x => x.Value).ToArray()),
+                "Disabled" or "Visible" => (role, GetToggleChoices(role)),
                 "Weak state" => (role, AtelStatProperties.EnumValues[0x0008]
                     .OrderBy(x => x.Key).Select(x => new OperandChoice(x.Value, x.Key, instruction.Opcode)).ToArray()),
                 "Battle result" => (role, [new("Defeat", 0x0001), new("Victory", 0x0002),
@@ -3046,8 +2923,40 @@ public partial class MonEditor_Control : UserControl
 		return (null, []);
 	}
 
+    private (string? Role, OperandChoice[] Choices) GetStatValueChoices(ushort property, AtelInstruction instruction)
+    {
+        if (AtelStatProperties.BooleanProperties.Contains(property))
+            return ("Value", [new("False", 0, instruction.Opcode), new("True", 1, instruction.Opcode)]);
+        if (AtelStatProperties.CommandProperties.Contains(property))
+            return ("Command", DataModel.AiCommandNames
+                .Select(value => new OperandChoice(value.Value, value.Key, instruction.Opcode, $"{value.Value} - 0x{value.Key:X4}"))
+                .OrderBy(value => value.Name, StringComparer.CurrentCultureIgnoreCase).ThenBy(value => value.Value).ToArray());
+        if (AtelStatProperties.EnumValues.TryGetValue(property, out IReadOnlyDictionary<ushort, string>? values))
+            return ("Value", values.OrderBy(value => value.Key).Select(value => new OperandChoice(value.Value, value.Key, instruction.Opcode)).ToArray());
+        return ("Value", []);
+    }
+
+    private static OperandChoice[] GetToggleChoices(string role)
+    {
+        if (role == "Disabled") return [new("Enabled", 0), new("Disabled", 1)];
+        return [new("Hidden", 0), new("Visible", 1)];
+    }
+
+    private OperandChoice[] GetJumpChoices(int workerIndex, byte opcode)
+    {
+        var doc = DataModel.AiDocument;
+        var worker = doc?.Workers.FirstOrDefault(item => item.Index == workerIndex);
+        if (worker == null) return [];
+        return worker.JumpOffsets.Select((scriptOffset, index) =>
+        {
+            string destination = scriptOffset < 0 ? "unresolved destination" : $"offset 0x{doc!.ScriptCodeOffset + scriptOffset:X6}";
+            return new OperandChoice($"j{index:X2}", (ushort)index, opcode, $"[0x{index:X4}]  j{index:X2} -> {destination}");
+        }).ToArray();
+    }
+
     private static string HumanizeParameter(string parameter)
     {
+        if (System.Text.RegularExpressions.Regex.IsMatch(parameter, @"^[pP][0-9]+$")) return AtelDisplayNames.Parameter(parameter);
         string role = string.Concat(parameter.Select((character, index) =>
             index > 0 && char.IsUpper(character) ? $" {character}" : character.ToString()));
         if (string.IsNullOrEmpty(role)) return "Value";
@@ -3083,7 +2992,7 @@ public partial class MonEditor_Control : UserControl
 	}
 
     private static bool IsActorReferenceRole(string? role) =>
-        role is "Target" or "Character" or "Group";
+        role is "Target" or "Character" or "Group" or "Target Group";
 
     private static bool IsCommandRole(string? role) => role == "Command";
 
@@ -3117,16 +3026,21 @@ public partial class MonEditor_Control : UserControl
 
     private static CommandEditorKindChoice DetectCommandEditorKind(AtelInstruction instruction)
     {
+        if (instruction.Opcode == 0x9F) return CommandEditorKinds.First(kind => kind.Category == null);
         ushort category = (ushort)(instruction.Operand >> 12);
         return CommandEditorKinds.FirstOrDefault(kind => kind.Category == category) ?? CommandEditorKinds[0];
     }
 
-    private OperandChoice[] GetCommandChoices(CommandEditorKindChoice kind, AtelInstruction instruction) =>
-        DataModel.AiCommandNames
+    private OperandChoice[] GetCommandChoices(CommandEditorKindChoice kind, AtelInstruction instruction)
+    {
+        if (kind.Category == null) return GetVariableChoices(instruction, 0x9F);
+        // Command IDs are literals, even when switching from a stored command.
+        return DataModel.AiCommandNames
             .Where(entry => (entry.Key >> 12) == kind.Category)
-            .OrderBy(entry => entry.Key)
-            .Select(entry => new OperandChoice(entry.Value, entry.Key, instruction.Opcode))
+            .OrderBy(entry => entry.Value, StringComparer.CurrentCultureIgnoreCase).ThenBy(entry => entry.Key)
+            .Select(entry => new OperandChoice(entry.Value, entry.Key, 0xAE, $"{entry.Value} - 0x{entry.Key:X4}"))
             .ToArray();
+    }
 
     private void PopulateCommandOptions(ComboBox options, CommandEditorKindChoice kind,
         AtelInstruction instruction, bool selectFirst = false)
@@ -3145,7 +3059,7 @@ public partial class MonEditor_Control : UserControl
     private static OperandChoice[] GetStatPropertyChoices(StatPropertyGroupChoice group, AtelInstruction instruction) =>
         AtelStatProperties.Names
             .Where(entry => group.Contains(entry.Key))
-            .OrderBy(entry => entry.Key)
+            .OrderBy(entry => entry.Value, StringComparer.CurrentCultureIgnoreCase).ThenBy(entry => entry.Key)
             .Select(entry => new OperandChoice(entry.Value, entry.Key, instruction.Opcode))
             .ToArray();
 
@@ -3410,8 +3324,15 @@ public partial class MonEditor_Control : UserControl
         DataModel.AiReplacementHex = AiReplacementText.Text ?? "";
     }
 
-    private void ClearValidationResult()
+    private void ClearValidationResult(bool force = false)
     {
+        if (_messageNeedsAttention && !force) { RestoreMessageText(); return; }
+        _messageNeedsAttention = false;
+        _currentMessageText = "";
+        RestoreMessageText();
+        AiDismissMessageButton.IsVisible = false;
+        foreach (var text in new[] { AiValidationResultText, AiMessageIcon, AiStatusText })
+            text.Classes.Remove("infoNote");
         AiValidationResultText.Text = "";
         AiValidationResultText.Foreground = null;
         AiMessageIcon.Text = "";
@@ -3424,6 +3345,7 @@ public partial class MonEditor_Control : UserControl
 
 	private void InitializeJumpDestinationOverlay()
 	{
+        if (!AiAdvancedHexPane.IsVisible || _aiHexScrollViewer != null) return;
 		_aiHexScrollViewer = AiHexText.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
 		_aiChangeContextScrollViewer = AiChangeContextText.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
 		_aiExactChangeScrollViewer = AiExactChangeText.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
@@ -3431,7 +3353,7 @@ public partial class MonEditor_Control : UserControl
 		if (_aiHexScrollViewer == null || _aiChangeContextScrollViewer == null ||
 			_aiExactChangeScrollViewer == null || _aiJumpScrollViewer == null)
 		{
-			Dispatcher.UIThread.Post(InitializeJumpDestinationOverlay, DispatcherPriority.Loaded);
+			_aiHexScrollViewer = null;
 			return;
 		}
 		_aiChangeContextScrollViewer.Offset = _aiHexScrollViewer.Offset;
@@ -3720,21 +3642,11 @@ public partial class MonEditor_Control : UserControl
 	private void PreviewWorkerJumpDestination(int destinationOffset, string description)
 	{
 		if (!_choosingWorkerJumpDestination || DataModel.AiDocument == null) return;
-		if (!WorkerOwnsScriptOffset(_jumpPickerWorkerIndex, destinationOffset))
-		{
-			_jumpPickerCandidateOffset = null;
-			AiApplyJumpDestinationButton.IsEnabled = false;
-			AiJumpDestinationPickerText.Text = $"Invalid target 0x{destinationOffset:X4}: select an entry owned by w{_jumpPickerWorkerIndex:X2}.";
-			if (_jumpPickerOriginalOffset >= 0) HighlightJumpDestinationScriptOffset(_jumpPickerOriginalOffset);
-			AiStatusText.Text = $"The selected destination belongs to another worker. The current destination remains blue; choose an entry in w{_jumpPickerWorkerIndex:X2}.";
-			ApplyJumpDestinationPickerVisibility();
-			return;
-		}
 
 		_jumpPickerCandidateOffset = destinationOffset;
 		AiApplyJumpDestinationButton.IsEnabled = _jumpPickerAddsEntry || destinationOffset != _jumpPickerOriginalOffset;
 		int chunkOffset = DataModel.AiDocument.ScriptCodeOffset + destinationOffset;
-		AiJumpDestinationPickerText.Text = $"Proposed: {description} at script 0x{destinationOffset:X4} / Battle Script 0x{chunkOffset:X}.";
+		AiJumpDestinationPickerText.Text = $"Proposed: {AtelDisplayNames.UserText(description)} at script 0x{destinationOffset:X4} / Battle Script 0x{chunkOffset:X}.";
 		// The normal selection remains red; keep the existing jump destination blue for comparison.
 		if (_jumpPickerOriginalOffset >= 0) HighlightJumpDestinationScriptOffset(_jumpPickerOriginalOffset);
 		AiStatusText.Text = _jumpPickerAddsEntry
@@ -3818,32 +3730,18 @@ public partial class MonEditor_Control : UserControl
 		AiReferenceTypeEditor.IsVisible = false;
 		AiManualOperandEditor.IsVisible = false;
 		AiFloatEditor.IsVisible = false;
-		AiGroupEditorPanel.IsVisible = false;
-		AiGroupApplyButton.IsVisible = false;
 		AiInstructionJumpButton.IsVisible = false;
 	}
 
 	private void UpdateWorkerJumpActionVisibility()
 	{
-		bool workerSelection = _selectedWorkerIndex >= 0 &&
-			_logicSelectionOwner == AiLogicSelectionOwner.None && !_choosingWorkerJumpDestination;
+		bool workerSelection = _selectedWorkerIndex >= 0 && !_choosingWorkerJumpDestination;
 		AiChangeWorkerJumpButton.IsVisible = workerSelection;
 		AiAddWorkerJumpButton.IsVisible = workerSelection;
 	}
 
-	private void UpdateReturnOnlyManualInsertionVisibility()
-	{
-		bool returnOnly = false;
-		if (!_choosingWorkerJumpDestination && DataModel.AiDocument != null && _selectedWorkerIndex >= 0 &&
-			_selectedFunctionIndex >= 0 && AiFunctionOptions.SelectedItem is FunctionScopeChoice function)
-		{
-			AtelWorker? worker = DataModel.AiDocument.Workers.FirstOrDefault(item => item.Index == _selectedWorkerIndex);
-			returnOnly = worker != null && _selectedFunctionIndex < worker.FunctionOffsets.Count &&
-				function.End == function.Start + 1 &&
-				DataModel.AiDocument.Instructions.FirstOrDefault(item => item.Offset == function.Start)?.Opcode == 0x3C;
-		}
-		AiReturnOnlyManualInsertPanel.IsVisible = returnOnly;
-	}
+    private void UpdateReturnOnlyManualInsertionVisibility()
+    { AiReturnOnlyManualInsertPanel.IsVisible = false; }
 
 	private async void Button_InsertManualCodeBeforeReturn(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
 	{
@@ -4024,46 +3922,15 @@ public partial class MonEditor_Control : UserControl
 
     private void HighlightDecodedInstructions(int chunkOffset, int byteLength)
     {
-        if (DataModel.AiDocument == null || AiInstructionList.SelectedItems == null) return;
-        int scriptStart = DataModel.AiDocument.ScriptCodeOffset;
-        int rangeStart = chunkOffset - scriptStart;
-        int rangeEnd = rangeStart + byteLength;
-        AtelInstruction[] overlapping = DataModel.AiDocument.Instructions
-            .Where(i => i.Offset < rangeEnd && i.Offset + i.Bytes.Length > rangeStart)
-            .ToArray();
-
-        _synchronizingInstructionSelection = true;
-        try
-        {
-            AiInstructionList.SelectedItems.Clear();
-            foreach (AtelInstruction instruction in overlapping)
-                AiInstructionList.SelectedItems.Add(instruction);
-            if (overlapping.Length > 0)
-            {
-				_logicSelectionOwner = AiLogicSelectionOwner.Instruction;
-				AiManualOperandEditor.IsVisible = overlapping.Length == 1 && overlapping[0].HasOperand;
-                _selectedInstruction = overlapping[0];
-                SelectStatementForInstruction(overlapping[0]);
-                AiSelectedInstructionText.Text = overlapping.Length == 1
-                    ? $"Instruction • Script 0x{overlapping[0].Offset:X4} • Battle Script 0x{DataModel.AiDocument.ScriptCodeOffset + overlapping[0].Offset:X4} • {overlapping[0].Bytes.Length} byte(s) • {overlapping[0].OpcodeName}"
-                    : $"{overlapping.Length} instructions selected (0x{overlapping[0].Offset:X4}–0x{overlapping[^1].Offset:X4})";
-                AiOperandText.Text = overlapping.Length == 1 && overlapping[0].HasOperand ? $"0x{overlapping[0].Operand:X4}" : "";
-                AiOperandText.IsEnabled = overlapping.Length == 1 && overlapping[0].HasOperand;
-                if (overlapping.Length == 1)
-                    UpdateMeaningEditor(overlapping[0]);
-                else
-                {
-                    AiMeaningLabel.IsVisible = false;
-                    AiMeaningOptions.IsVisible = false;
-                    AiReferenceTypeEditor.IsVisible = false;
-                }
-                AiInstructionList.ScrollIntoView(overlapping[0]);
-            }
-        }
-        finally
-        {
-            _synchronizingInstructionSelection = false;
-        }
+        var doc = DataModel.AiDocument;
+        if (doc == null) return;
+        int offset = chunkOffset - doc.ScriptCodeOffset;
+        var statement = doc.Statements.FirstOrDefault(s => s.Offset < offset + byteLength && s.Offset + s.ByteLength > offset);
+        if (statement == null) return;
+        AiStatementList.SelectedItem = statement;
+        AiStatementList.ScrollIntoView(statement);
+        ActivateStatementEditor(statement);
+        SelectAiHexRange(chunkOffset, byteLength);
     }
 
     private static int HexCharacterIndex(int byteOffset)

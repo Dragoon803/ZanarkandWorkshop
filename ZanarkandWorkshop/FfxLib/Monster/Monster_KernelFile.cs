@@ -3,6 +3,7 @@ using FFXProjectEditor.Utils.Encoding;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Xe.BinaryMapper;
 using static FFXProjectEditor.FfxLib.Monster.Monster_Structs;
 
@@ -17,9 +18,13 @@ namespace FFXProjectEditor.FfxLib.Monster
     {
         public EntryListFile.FileHeader Header { get; private set; } = new();
         public List<Monster_StatSheet> Entries { get; } = new();
+        private byte[]? _source;
+        private byte[][]? _records;
 
         public static Monster_KernelFile Read(byte[] byteFile)
         {
+            if (byteFile.Length < 20 || BitConverter.ToInt32(byteFile, 16) != 20)
+                throw new InvalidDataException("Unsupported monster text table layout; no data was changed.");
             EntryListFile packed = EntryListFile.Unpack(byteFile);
             if (packed.Header.EntrySize != 0x80)
                 throw new InvalidDataException(
@@ -45,6 +50,8 @@ namespace FFXProjectEditor.FfxLib.Monster
                 sheet.UnusedText2ScriptId = record.UnusedText2TSInfo.ScriptId;
                 file.Entries.Add(sheet);
             }
+            file._source = (byte[])byteFile.Clone();
+            file._records = file.Entries.Select(e => e.WriteSingle()).ToArray();
             return file;
         }
 
@@ -60,6 +67,9 @@ namespace FFXProjectEditor.FfxLib.Monster
 
         public byte[] Write()
         {
+            if (_source is not null && _records is not null)
+                return PreservedTextTable.Write(_source, 20, 0x80, 5, _records,
+                    Entries.Select(e => e.WriteSingle()).ToArray());
             using MemoryStream records = new();
             using MemoryStream textPool = new();
 

@@ -1,4 +1,4 @@
-﻿using FFXProjectEditor.Converters;
+using FFXProjectEditor.Converters;
 using FFXProjectEditor.FfxLib.Arm;
 using FFXProjectEditor.FfxLib.Common;
 using FFXProjectEditor.FfxLib.Dictionaries;
@@ -22,9 +22,9 @@ namespace FFXProjectEditor.Modules.InventoryTracker
         public ObservableCollection<Equipment_Wrapper> EquipmentList { get; set; } = new();
         public KeyItems_Wrapper KeyItems { get; set; } = new();
 
-        public List<string> CharacterOptions => new Character_Converter().Options.Values.ToList();
+        public List<string> CharacterOptions => new Character_Converter().Options.OrderBy(p => p.Value.StartsWith("None") ? 0 : 1).ThenBy(p => p.Value, System.StringComparer.CurrentCultureIgnoreCase).Select(p => p.Value).ToList();
         public List<string> TypeOptions => new EquipmentType_Converter().Options.Values.ToList();
-        public List<string> DamageFormulaOptions => new DamageFormula_Converter().Options.Values.ToList();
+        public List<string> DamageFormulaOptions => new DamageFormula_Converter().Options.OrderBy(p => p.Value.StartsWith("None") ? 0 : 1).ThenBy(p => p.Value, System.StringComparer.CurrentCultureIgnoreCase).Select(p => p.Value).ToList();
         public List<string> GameCategoryOptions => new GameCategory_Converter().Options.Values.ToList();
         public List<string> AssetCategoryOptions => new AssetCategory_Converter().Options.Values.ToList();
 

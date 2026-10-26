@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using FFXProjectEditor.Modules.MonEditor;
 using FFXProjectEditor.Services;
 using Avalonia.Input;
@@ -21,7 +21,7 @@ public partial class MonEditorSelector_Control : UserControl, IProjectEditorSave
     }
 
     public MonEditor_Control? ActiveMonsterEditor => ContentFrame.Content as MonEditor_Control;
-    public bool HasPendingChanges => ActiveMonsterEditor?.IsDirty == true;
+    public bool HasPendingChanges => ActiveMonsterEditor?.HasPendingChanges == true;
     public void Save()
     {
         if (ActiveMonsterEditor?.SaveChanges() != true)
@@ -40,7 +40,7 @@ public partial class MonEditorSelector_Control : UserControl, IProjectEditorSave
 		if (_restoringSelection) return;
 		if (MonsterList.SelectedItem is not MonsterListEntry selected) return;
 		if (_lastSuccessfulSelection is not null && selected.Index != _lastSuccessfulSelection.Index &&
-			ActiveMonsterEditor?.IsDirty == true && TopLevel.GetTopLevel(this) is Main_Window transitionOwner)
+			ActiveMonsterEditor?.HasPendingChanges == true && TopLevel.GetTopLevel(this) is Main_Window transitionOwner)
 		{
 			RestoreLastMonsterSelection();
 			if (!await transitionOwner.ResolvePendingChangesAsync(
@@ -129,7 +129,7 @@ public partial class MonEditorSelector_Control : UserControl, IProjectEditorSave
     {
         if (TopLevel.GetTopLevel(this) is Main_Window owner &&
             !await owner.EnsureActiveProjectRegisteredAsync()) return;
-        if (ActiveMonsterEditor?.SaveChanges() == true)
+        if (ActiveMonsterEditor is { } active && await active.PrepareBattleScriptSaveAsync() && active.SaveChanges())
             SaveStatusText.Text = EditorSaveStatus.Success("Monster");
     }
 
@@ -167,7 +167,7 @@ public partial class MonEditorSelector_Control : UserControl, IProjectEditorSave
 
 	private void UpdateSaveButtonState()
 	{
-		SaveButton.IsEnabled = ActiveMonsterEditor?.IsDirty == true;
+		SaveButton.IsEnabled = ActiveMonsterEditor?.HasPendingChanges == true;
 	}
 
 	private void UpdateFooterState()
@@ -211,6 +211,7 @@ public partial class MonEditorSelector_Control : UserControl, IProjectEditorSave
     private async void SaveAs_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (ActiveMonsterEditor is not { } editor || TopLevel.GetTopLevel(this) is not Main_Window owner) return;
+        if (!await editor.PrepareBattleScriptSaveAsync()) return;
         await owner.SaveAsActiveProjectAsync((master, _) =>
         {
             editor.SaveToMaster(master);

@@ -36,7 +36,7 @@ internal sealed class AddSphereGridNode_Window : Window
             ItemsSource = model.NodeTypeOptions,
             SelectedItem = model.NewNodeType ?? model.NodeTypeOptions[0],
             ItemTemplate = new FuncDataTemplate<SphereGridNodeTypeInfo>((item, _) =>
-                new TextBlock { Text = item?.Name ?? string.Empty })
+                new TextBlock { Text = item?.DropdownDisplay ?? string.Empty })
         };
         _character = new ComboBox
         {

@@ -21,63 +21,121 @@
                             HorizontalAlignment="Stretch">
                     <StackPanel Spacing="4">
                         <TextBlock Text="Monster Editor" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Edits complete monster files, including combat stats, status and elemental properties, loot, rewards, and battle behavior through Battle Scripts. The Battle Script workspace provides translated logic, structured controls, worker and jump navigation, validation, and safe statement editing."
+                        <TextBlock Text="Edits monster stats, resistances, loot, rewards, and battle behavior."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: jppc/battle/mon/_mXXX/mXXX.bin. English names and descriptions: new_uspc/battle/kernel/monster1.bin through monster3.bin."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Battle Scripts (Monster Editor)" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits monster battle logic with readable controls, worker and jump tools, and Byte Edit Mode for raw scripts."
+                                   TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: The selected monster's mXXX.bin under jppc/battle/mon. No separate script file is needed."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Monster Arena Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits location names, monster rosters, battle targets, capture requirements, and shared fight prices. Roster expansion and custom battle targets are experimental."
+                                   TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: new_uspc/help/mon_boku/mon_boku.sps2; gnm/mon_boku_page.sps2 in the same folder for roster expansion; jppc/help/mon_data/mon_data.bin for prices. Custom targets also use jppc/battle/btl files and jppc/event/obj/na/nagi0700/nagi0700.ebp."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Character Starting Data Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits starting stats, abilities, equipment, Overdrives, and progression. Test these defaults with a new game."
+                                   TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: new_uspc/battle/kernel/ply_save.bin. Starting abilities also use jppc/battle/kernel/party.bin; equipment uses weapon.bin in that same folder."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Weapon &amp; Armor Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits existing starting and reward equipment, transfers ownership, and changes shared names and appearances."
+                                   TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: jppc/battle/kernel/weapon.bin (starting) and buki_get.bin (rewards); new_uspc/battle/kernel/w_name.bin (names/appearance) and ply_save.bin (starting assignments)."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
+                    </StackPanel>
+
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Shop Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits shop stock, shared equipment templates, item prices, and auto ability prices. Buy-price previews are estimates."
+                                   TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files in jppc/battle/kernel: item_shop.bin (item shops), arms_shop.bin and shop_arms.bin (equipment shops), item_rate.bin and arms_rate.bin (prices)."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="Auto Ability Editor" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Edits Auto Ability text, properties, effects, stat increases, and recipes. Properties &amp; Effects uses a_ability.bin and Recipe uses kaizou.bin; either tab works independently. Restore Original Ability recovers only the selected entry."
+                        <TextBlock Text="Edits auto ability text, properties, effects, stat bonuses, and customization recipes."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: new_uspc/battle/kernel/a_ability.bin for Properties &amp; Effects; jppc/battle/kernel/kaizou.bin for Recipe. Either tab works independently."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
-                        <TextBlock Text="Items" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Views and edits the game’s item definitions stored in item.bin."
+                        <TextBlock Text="Item Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits item names, descriptions, and effects."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: new_uspc/battle/kernel/item.bin."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="Rikku Mix Recipes" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Changes the Mix produced by any two items. Search or sort the list, choose the result and ingredients from the dropdowns, then press Save. These recipes come from prepare.bin."
+                        <TextBlock Text="Changes the Mix result produced by each pair of ingredients."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: jppc/battle/kernel/prepare.bin and new_uspc/battle/kernel/command.bin."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
-                        <TextBlock Text="Player &amp; Aeon Commands" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Views and edits commands used by party members and Aeons. These entries come from command.bin."
+                        <TextBlock Text="Player &amp; Aeon Commands Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits commands used by party members and Aeons."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: new_uspc/battle/kernel/command.bin."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
-                        <TextBlock Text="Standard Monster Commands" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Views and edits attacks and commands used by standard, non-boss monsters. These entries come from monmagic1.bin."
+                        <TextBlock Text="Standard Monster Commands Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits attacks and commands used by standard monsters."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: new_uspc/battle/kernel/monmagic1.bin."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
-                        <TextBlock Text="Boss Commands" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Views and edits commands used by bosses throughout the game. These entries come from monmagic2.bin."
+                        <TextBlock Text="Boss Commands Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Edits attacks and commands used by bosses."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: new_uspc/battle/kernel/monmagic2.bin."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="Battle Formation Editor" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Changes which monsters appear in a battle and where they stand. Select a formation, choose up to eight monsters, adjust their positions in the graph or coordinate fields, then press Save."
+                        <TextBlock Text="Edits the monsters in a battle and their positions, with a visual formation preview."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files: Formation .bin files under jppc/battle/btl. Battlefield previews also use jppc/battle/kernel/btl.bin and assets under jppc/btlmap."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="Sphere Grid Editor" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Visually edits the Original, Standard, and Expert Sphere Grids. Select a node to change its type, section color, or position; select a connecting line to edit its link. You can also create nodes and links, find and replace node types, undo changes, and restore the original grids through Recovery. For game stability, grids are limited to 860 nodes, Standard/Original to 1,021 links, Expert to 934 links, and each node to five connections. Save your work and start a new game when testing a redesigned grid."
+                        <TextBlock Text="Edits nodes, links, colors, and positions on all three grids, with bulk replacement and predicted link-point usage."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
+                        <TextBlock Text="Files in jppc/menu/abmap: dat01.dat + dat09.dat (Original), dat02.dat + dat10.dat (Standard), dat03.dat + dat11.dat (Expert). No extra visual files are needed."
+                                   TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
                     <StackPanel Spacing="4">
-                        <TextBlock Text="Treasure Chest Editor" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Shows treasure chests on interactive maps reconstructed from your own game files. Select a field, click a chest icon, or use Previous Chest and Next Chest to inspect every detected chest. You can change its reward type, reward, and quantity, including Gil, items, key items, weapons, and armor. Chest positions are shown for reference and are not edited."
+                        <TextBlock Text="Treasure Map Editor" FontSize="18" FontWeight="Bold"/>
+                        <TextBlock Text="Shows chest locations on maps and edits their rewards and quantities. Chest positions are read-only."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
-                        <TextBlock Text="Required: jppc\battle\kernel\takara.bin and buki_get.bin; jppc\map with mapout.vpa files; and jppc\event\obj with .ebp files. Only takara.bin is changed when you save."
+                        <TextBlock Text="Files: jppc/battle/kernel/takara.bin and buki_get.bin; mapout.vpa files under jppc/map; .ebp files under jppc/event/obj. Saves change only takara.bin."
                                    TextWrapping="Wrap" Foreground="#BBBBBB"/>
                     </StackPanel>
 
@@ -109,7 +167,7 @@
 
                     <StackPanel Spacing="4">
                         <TextBlock Text="Project and connection requirements" FontSize="18" FontWeight="Bold"/>
-                        <TextBlock Text="Editors require a valid FFX Master folder. Utilities do not require a Master folder; they work directly with the running game and are available only while FFX is connected."
+                        <TextBlock Text="File paths above are relative to your project's Master folder. Optional English labels and equipment previews use item.bin, command.bin, a_ability.bin, w_name.bin, and monster1.bin through monster3.bin from new_uspc/battle/kernel, as applicable. Utilities require a connected game instead of a Master folder."
                                    TextWrapping="Wrap" Foreground="#DDDDDD"/>
                     </StackPanel>
                 </StackPanel>

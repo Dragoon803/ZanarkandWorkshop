@@ -5,8 +5,9 @@ using FFXProjectEditor.FfxLib.Dictionaries;
 
 namespace FFXProjectEditor.FfxLib.Atel;
 
-internal static class AtelDecompiler
+internal static partial class AtelDecompiler
 {
+    internal static IReadOnlyDictionary<ushort, string> KnownCalls => Calls.ToDictionary(c => c.Key, c => c.Value.Name);
     private sealed record CallInfo(string Name, string[] Parameters, bool IsAccessorWrite = false);
 
     private static readonly Dictionary<ushort, CallInfo> Calls = new()
@@ -115,15 +116,18 @@ internal static class AtelDecompiler
     };
 
     public static IReadOnlyList<AtelStatement> Translate(IReadOnlyList<AtelInstruction> instructions,
-        Func<ushort, string?>? commandNameResolver = null, Func<ushort, string?>? floatConstantResolver = null)
+        Func<ushort, string?>? commandNameResolver = null, Func<ushort, string?>? floatConstantResolver = null,
+        IReadOnlyList<AtelWorker>? workers = null)
     {
+        HashSet<int> commandValues = FindCommandValues(instructions, workers);
         var stack = new Stack<string>();
         var statements = new List<AtelStatement>();
         int statementStart = 0;
         for (int index = 0; index < instructions.Count; index++)
         {
             AtelInstruction ins = instructions[index];
-            try { ins.Translation = TranslateOne(ins, stack, commandNameResolver, floatConstantResolver); }
+            ins.IsCommandOperand = ins.Opcode == 0xAE && commandValues.Contains(ins.Offset);
+            try { ins.Translation = TranslateOne(ins, stack, commandNameResolver, floatConstantResolver, commandValues.Contains(ins.Offset)); }
             catch { ins.Translation = "Translation unavailable (stack context is incomplete)"; }
             if (IsLineEnd(ins.Opcode))
             {
@@ -141,7 +145,107 @@ internal static class AtelDecompiler
             statements.Add(new AtelStatement(trailing, trailing[^1].Translation));
         }
         AnnotateOperands(instructions, commandNameResolver, floatConstantResolver);
+        foreach (AtelInstruction instruction in instructions.Where(ins => ins.Opcode == 0xAE && commandValues.Contains(ins.Offset)))
+            instruction.SemanticOperandDisplay = FormatCommand(FormatInt16(instruction.Operand), commandNameResolver);
         return statements;
+    }
+
+    private sealed class ValueContext
+    {
+        public readonly List<ValueContext> Related = [];
+        public readonly List<int> Literals = [];
+        public bool IsCommand;
+    }
+
+    // Infer command values from producers and consumers, not from their numeric range.
+    // Variables must share context across functions (initialization often precedes use),
+    // but variable indices belong to a worker and cannot leak into another worker.
+    private static HashSet<int> FindCommandValues(IReadOnlyList<AtelInstruction> instructions, IReadOnlyList<AtelWorker>? workers)
+    {
+        var variables = new Dictionary<(int Worker, ushort Index), ValueContext>();
+        var nodes = new List<ValueContext>();
+        var stack = new Stack<ValueContext>();
+        var ranges = workers?.Where(w => w.FunctionOffsets.Any(o => o >= 0))
+            .OrderBy(w => w.FunctionOffsets.Where(o => o >= 0).Min()).ToArray() ?? [];
+        ValueContext NewValue() { var value = new ValueContext(); nodes.Add(value); return value; }
+        ValueContext PopValue() => stack.Count > 0 ? stack.Pop() : NewValue();
+        ValueContext Variable(int worker, ushort index)
+        {
+            if (!variables.TryGetValue((worker, index), out ValueContext? value))
+                variables[(worker, index)] = value = NewValue();
+            return value;
+        }
+        static void Link(ValueContext left, ValueContext right)
+        {
+            left.Related.Add(right);
+            right.Related.Add(left);
+        }
+        int previousWorker = -1;
+        foreach (AtelInstruction ins in instructions)
+        {
+            int worker = ranges.LastOrDefault(w => w.FunctionOffsets.Where(o => o >= 0).Min() <= ins.Offset)?.Index ?? -1;
+            if (worker != previousWorker) stack.Clear();
+            previousWorker = worker;
+            byte op = ins.Opcode;
+            if (op == 0xAE)
+            {
+                ValueContext literal = NewValue();
+                literal.Literals.Add(ins.Offset);
+                stack.Push(literal);
+            }
+            else if (op == 0x9F) stack.Push(Variable(worker, ins.Operand));
+            else if (op is 0xA0 or 0xA1) Link(Variable(worker, ins.Operand), PopValue());
+            else if (op is >= 0x01 and <= 0x18)
+            {
+                ValueContext right = PopValue(), left = PopValue();
+                if (op is >= 0x06 and <= 0x0F) Link(left, right);
+                // Arithmetic and comparison results are not themselves command IDs.
+                stack.Push(NewValue());
+            }
+            else if (op is 0xB5 or 0xD8)
+            {
+                if (Calls.TryGetValue(ins.Operand, out CallInfo? call))
+                {
+                    for (int i = call.Parameters.Length - 1; i >= 0; i--)
+                    {
+                        ValueContext argument = PopValue();
+                        if (call.Parameters[i] == "command") argument.IsCommand = true;
+                    }
+                }
+                else stack.Clear(); // Unknown arity: do not guess which earlier values it consumes.
+                if (op == 0xB5)
+                {
+                    ValueContext result = NewValue();
+                    result.IsCommand = ins.Operand == 0x7019;
+                    stack.Push(result);
+                }
+            }
+            else if (op == 0x2B)
+            {
+                ValueContext value = PopValue();
+                stack.Push(value);
+                stack.Push(value);
+            }
+            else if (op is 0x19 or 0x1A or 0x1C or 0xA2)
+            {
+                PopValue();
+                stack.Push(NewValue());
+            }
+            else if (op is 0xAD or 0xAF or 0x26 or 0x28 or 0x29 or >= 0x67 and <= 0x74)
+                stack.Push(NewValue());
+            else if (op != 0x00) stack.Clear();
+            if (IsLineEnd(op)) stack.Clear();
+        }
+        var pending = new Queue<ValueContext>(nodes.Where(n => n.IsCommand));
+        var visited = new HashSet<ValueContext>();
+        var offsets = new HashSet<int>();
+        while (pending.TryDequeue(out ValueContext? node))
+        {
+            if (!visited.Add(node)) continue;
+            offsets.UnionWith(node.Literals);
+            foreach (ValueContext related in node.Related) pending.Enqueue(related);
+        }
+        return offsets;
     }
 
     private static void AnnotateOperands(IReadOnlyList<AtelInstruction> instructions, Func<ushort, string?>? commandNameResolver,
@@ -239,11 +343,11 @@ internal static class AtelDecompiler
     }
 
     private static string TranslateOne(AtelInstruction ins, Stack<string> stack, Func<ushort, string?>? commandNameResolver,
-        Func<ushort, string?>? floatConstantResolver)
+        Func<ushort, string?>? floatConstantResolver, bool isCommand)
     {
         byte op = ins.Opcode;
         if (op == 0x00) return "No operation";
-        if (op == 0xAE) { string value = FormatInt16(ins.Operand); stack.Push(value); return $"Value for the next action: {value}"; }
+        if (op == 0xAE) { string value = isCommand ? FormatCommand(FormatInt16(ins.Operand), commandNameResolver) : FormatInt16(ins.Operand); stack.Push(value); return $"Value for the next action: {value}"; }
         if (op == 0xAD) { string value = $"integerConstant[0x{ins.Operand:X4}]"; stack.Push(value); return $"Push {value}"; }
         if (op == 0xAF) { string value = floatConstantResolver?.Invoke(ins.Operand) ?? $"floatConstant[0x{ins.Operand:X4}]"; stack.Push(value); return $"Push {value}"; }
         if (op == 0x9F) { string value = $"variable[0x{ins.Operand:X4}]"; stack.Push(value); return $"Read {value}"; }
@@ -304,7 +408,7 @@ internal static class AtelDecompiler
             values[i] = Pop(stack);
             if (info.Parameters[i] is "character" or "target" or "group" or "btlChr")
                 values[i] = FormatBattleCharacter(values[i]);
-            if (target == 0x700B && i == 1) values[i] = FormatCommand(values[i], commandNameResolver);
+            if (info.Parameters[i] == "command") values[i] = FormatCommand(values[i], commandNameResolver);
             if (info.Parameters[i] == "property")
                 values[i] = target switch
                 {
@@ -350,6 +454,8 @@ internal static class AtelDecompiler
 
     private static string FormatCommand(string value, Func<ushort, string?>? resolver)
     {
+        // Only resolve literal values. A variable index or function address is not a command ID.
+        if (!TryReadValue(value, out ushort literal) || value != FormatInt16(literal)) return value;
         int marker = value.IndexOf("0x", StringComparison.OrdinalIgnoreCase);
         if (marker < 0 || marker + 6 > value.Length ||
             !ushort.TryParse(value.AsSpan(marker + 2, 4), System.Globalization.NumberStyles.HexNumber, null, out ushort gameIndex))
@@ -406,10 +512,14 @@ internal static class AtelDecompiler
         return $"{name} [0x{property:X2}]";
     }
 
+    internal static readonly IReadOnlyDictionary<ushort, string> DamageTypes = new Dictionary<ushort, string>
+    {
+        [0x0000] = "Special", [0x0001] = "Physical", [0x0002] = "Magical"
+    };
+
     private static string FormatDamageType(ushort value)
     {
-        string? name = value switch { 0x0000 => "Special", 0x0001 => "Physical", 0x0002 => "Magical", _ => null };
-        return name == null ? FormatInt16(value) : $"{name} [0x{value:X2}]";
+        return DamageTypes.TryGetValue(value, out string? name) ? $"{name} [0x{value:X2}]" : FormatInt16(value);
     }
 
     private static string FormatParameterLabel(string parameter)

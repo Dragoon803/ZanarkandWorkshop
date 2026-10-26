@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using FFXProjectEditor.FfxLib.Common;
 using System.Collections.Generic;
 using System.Linq;
@@ -75,7 +75,7 @@ namespace FFXProjectEditor.Modules
 
         public void ConfigureMenuAbilities(IReadOnlyList<MenuAbilityOption> options)
         {
-            _menuAbilityOptions = options;
+            _menuAbilityOptions = options.OrderBy(o => !o.IsKnown).ThenBy(o => o.Category != 0).ThenBy(o => o.Name, System.StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Index).ToArray();
             OnPropertyChanged(nameof(MenuAbilityOptions));
             OnPropertyChanged(nameof(IsMenuAbilityCommandEnabled));
             OnPropertyChanged(nameof(MenuAbilityPlaceholder));
@@ -86,7 +86,7 @@ namespace FFXProjectEditor.Modules
 
         public void ConfigureAutoAbilityDrops(IReadOnlyList<AutoAbilityDropOption> options)
         {
-            _autoAbilityDropOptions = options;
+            _autoAbilityDropOptions = options.OrderBy(o => !o.IsKnown).ThenBy(o => o.Value != 0).ThenBy(o => o.Name, System.StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Value).ToArray();
             OnPropertyChanged(nameof(AutoAbilityDropOptions));
             OnPropertyChanged(nameof(SelectedAutoAbilityDrop));
             OnPropertyChanged(nameof(IsAutoAbilityDropEnabled));
@@ -101,6 +101,7 @@ namespace FFXProjectEditor.Modules
                 Index = first.Index;
             OnPropertyChanged(nameof(SelectedMenuAbilityCategory));
             OnPropertyChanged(nameof(SelectedMenuAbility));
+            OnPropertyChanged(nameof(SelectedAutoAbilityDrop));
             OnPropertyChanged(nameof(IsMenuAbilityCommandEnabled));
             OnPropertyChanged(nameof(MenuAbilityPlaceholder));
         }
@@ -135,11 +136,11 @@ namespace FFXProjectEditor.Modules
 
     public sealed record MenuAbilityOption(byte Category, ushort Index, string Name, bool IsKnown = true)
     {
-        public override string ToString() => Name;
+        public override string ToString() => Category == 0 ? Name : ProjectDropdownNames.Label(Name, (Category << 12) | Index);
     }
 
     public sealed record AutoAbilityDropOption(ushort Value, string Name, bool IsKnown = true)
     {
-        public override string ToString() => Name;
+        public override string ToString() => Value == 0 ? Name : ProjectDropdownNames.Label(Name, Value);
     }
 }

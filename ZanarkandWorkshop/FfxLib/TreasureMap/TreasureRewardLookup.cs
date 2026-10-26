@@ -6,14 +6,16 @@ using System.Linq;
 
 namespace FFXProjectEditor.FfxLib.TreasureMap;
 
-public sealed record TreasureRewardOption(ushort EncodedId, string Display)
+public sealed record TreasureRewardOption(ushort EncodedId, string Display, string? Name = null)
 {
-    public override string ToString() => Display;
+    public string DropdownDisplay => Common.ProjectDropdownNames.Label(Name ?? Display, EncodedId);
+    public override string ToString() => DropdownDisplay;
 }
 
 public static class TreasureRewardLookup
 {
     private static readonly Dictionary<(string Master, TreasureKind Kind), IReadOnlyList<TreasureRewardOption>> Cache = [];
+    private static readonly Dictionary<(string Master, TreasureKind Kind), string> CacheVersions = [];
     private static readonly string[] KeyItems =
     {
         "Withered Bouquet", "Flint", "Cloudy Mirror", "Celestial Mirror",
@@ -35,18 +37,25 @@ public static class TreasureRewardLookup
         string master = Path.GetFullPath(masterPath);
         lock (Cache)
         {
-            if (Cache.TryGetValue((master, kind), out IReadOnlyList<TreasureRewardOption>? existing)) return existing;
+            string version = string.Join(";", new[] { "new_uspc/battle/kernel/item.bin", "new_uspc/battle/kernel/a_ability.bin", "new_uspc/battle/kernel/w_name.bin", "jppc/battle/kernel/buki_get.bin" }.Select(relative =>
+            {
+                var file = new FileInfo(Path.Combine(master, relative));
+                return file.Exists ? $"{file.Length}:{file.LastWriteTimeUtc.Ticks}" : "missing";
+            }));
+            if (CacheVersions.GetValueOrDefault((master, kind)) == version && Cache.TryGetValue((master, kind), out var cached)) return cached;
             IReadOnlyList<TreasureRewardOption> created = kind switch
             {
                 TreasureKind.Gil => [new TreasureRewardOption(0, "Gil")],
-                TreasureKind.Item => Item_Dictionary.Instance.OrderBy(pair => pair.Key)
+                TreasureKind.Item => Common.ProjectDropdownNames.Items(master).OrderBy(pair => pair.Key)
                     .Select(pair => new TreasureRewardOption((ushort)(0x2000 + pair.Key), pair.Value)).ToArray(),
                 TreasureKind.KeyItem => KeyItems.Select((name, index) =>
                     new TreasureRewardOption((ushort)(0xA000 + index), name)).ToArray(),
                 TreasureKind.Equipment => ReadGearOptions(Path.Combine(master, "jppc", "battle", "kernel", "buki_get.bin")),
                 _ => []
             };
+            created = created.OrderBy(o => o.Name ?? o.Display, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.EncodedId).ToArray();
             Cache[(master, kind)] = created;
+            CacheVersions[(master, kind)] = version;
             return created;
         }
     }
@@ -68,6 +77,10 @@ public static class TreasureRewardLookup
         if (start < 0x14 || start + count * 16 > bytes.Length)
             throw new InvalidDataException("buki_get.bin has an invalid record table.");
         var options = new List<TreasureRewardOption>(count);
+        string master = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "../../.."));
+        var names = Common.ProjectDropdownNames.AutoAbilities(master);
+        string namePath = Path.Combine(master, Equipment.EquipmentAppearanceResolver.RelativePath);
+        var resolver = File.Exists(namePath) ? new Equipment.EquipmentAppearanceResolver(File.ReadAllBytes(namePath)) : null;
         for (int id = 0; id < count; id++)
         {
             int offset = start + id * 16;
@@ -79,10 +92,16 @@ public static class TreasureRewardLookup
                 .Where(raw => raw != 0x00FF).Select(raw =>
                 {
                     ushort abilityId = raw >= 0x8000 ? (ushort)(raw - 0x8000) : raw;
-                    return AutoAbility_Dictionary.Instance.TryGetValue(abilityId, out string? name) ? name : $"Ability 0x{raw:X4}";
+                    return names.TryGetValue(abilityId, out string? name) ? name : $"Ability 0x{raw:X4}";
                 }).ToArray();
             string abilityText = abilities.Length == 0 ? "No abilities" : string.Join(", ", abilities);
-            options.Add(new TreasureRewardOption((ushort)id, $"#{id} · {ownerName} {gearType} · {slots} slot{(slots == 1 ? "" : "s")} · {abilityText}"));
+            string gearName = $"{ownerName} {gearType}";
+            if (resolver != null && owner < 7)
+            {
+                try { gearName = resolver.Resolve((byte)owner, bytes[offset + 2], (byte)slots, bytes[offset], Enumerable.Range(0,4).Select(i => BitConverter.ToUInt16(bytes, offset + 8 + i * 2)).ToArray()).Name; }
+                catch (InvalidDataException) { }
+            }
+            options.Add(new TreasureRewardOption((ushort)id, $"#{id} · {ownerName} {gearType} · {slots} slot{(slots == 1 ? "" : "s")} · {abilityText}", $"{gearName} · {ownerName} · {slots} slot{(slots == 1 ? "" : "s")} · {abilityText}"));
         }
         return options;
     }

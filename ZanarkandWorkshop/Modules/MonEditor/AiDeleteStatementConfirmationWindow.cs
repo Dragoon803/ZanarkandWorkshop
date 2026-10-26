@@ -1,3 +1,4 @@
+using FFXProjectEditor.FfxLib.Atel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -30,7 +31,7 @@ internal sealed class AiDeleteStatementConfirmationWindow : Window
         var cancel = new Button { Content = "Cancel", MinWidth = 110 };
         var delete = new Button
         {
-            Content = "Delete Statement", MinWidth = 170,
+            Content = "Delete Line", MinWidth = 170,
             Background = new SolidColorBrush(Color.Parse("#8B2F2F")),
             BorderBrush = new SolidColorBrush(Color.Parse("#D95252")),
             BorderThickness = new Thickness(1)
@@ -47,11 +48,11 @@ internal sealed class AiDeleteStatementConfirmationWindow : Window
                 Children =
                 {
                     new TextBlock { Text = title, FontSize = 20, FontWeight = FontWeight.Bold },
-                    new TextBlock { Text = explanation, TextWrapping = TextWrapping.Wrap, FontSize = 14 },
-                    new TextBlock { Text = "Selected statement:", FontWeight = FontWeight.Bold },
+                    new TextBlock { Text = AtelDisplayNames.UserText(explanation), TextWrapping = TextWrapping.Wrap, FontSize = 14 },
+                    new TextBlock { Text = "Selected line:", FontWeight = FontWeight.Bold },
                     new TextBox
                     {
-                        Text = statementDescription, IsReadOnly = true,
+                        Text = AtelDisplayNames.UserText(statementDescription), IsReadOnly = true,
                         TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Consolas")
                     },
                     _doNotShowAgain,

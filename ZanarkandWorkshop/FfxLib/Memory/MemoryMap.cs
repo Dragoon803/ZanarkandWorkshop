@@ -123,11 +123,11 @@
         /******************************************
          * OVERDRIVES
          ******************************************/
-        public const int ADDR_TIDUS_OD_COUNT = 0xD3083C; // int
+        public const int ADDR_TIDUS_OD_COUNT = 0xD3083C; // uint
         public const int ADDR_TIDUS_OD_UNLOCK = 0xD307FC; // byte. bitflag (0,1,2,3)
-        public const int ADDR_WAKKA_BATTLE_COUNT = 0xD322FC; // int
+        public const int ADDR_WAKKA_BATTLE_COUNT = 0xD322FC; // uint, Wakka's personal battle count
         public const int ADDR_WAKKA_OD_UNLOCK = 0xD307FE; // byte. bitflag (4,5,6,7)
         public const int ADDR_AURON_OD_UNLOCK = 0xD307FC; // byte. bitflag (4,5,6,7)
-        public const int ADDR_KHIMARI_OD_UNLOCK = 0xD307FD; // byte. bitflag (4,5,6,7)
+        public const int ADDR_KHIMARI_OD_UNLOCK = 0xD307FD; // low 12 bits of ushort; upper nibble belongs to Wakka
     }
 }

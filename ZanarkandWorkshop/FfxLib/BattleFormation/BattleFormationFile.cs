@@ -32,4 +32,33 @@ public sealed class BattleFormationFile
     public required byte AeonCount { get; init; }
     public required byte MonsterCount { get; init; }
     public required bool CanResizeMonsterTables { get; init; }
+    public required bool VoiceLinesEnabled { get; init; }
+    public required int AtelOffset { get; init; }
+    public required int AtelLength { get; init; }
+    public required IReadOnlyList<BattleCameraPreset> CameraPresets { get; init; }
+}
+
+public sealed record BattleCameraPreset(
+    int Index,
+    int ReferenceCallOffset,
+    int CameraCallOffset,
+    ushort ReferenceXIndex,
+    ushort ReferenceYIndex,
+    ushort ReferenceZIndex,
+    ushort CameraXIndex,
+    ushort CameraYIndex,
+    ushort CameraZIndex,
+    ushort? RollIndex,
+    ushort? ScreenDepthIndex,
+    float ReferenceX,
+    float ReferenceY,
+    float ReferenceZ,
+    float CameraX,
+    float CameraY,
+    float CameraZ,
+    float Roll,
+    float ScreenDepth)
+{
+    public string Context { get; init; } = "";
+    public bool IsPolar { get; init; }
 }

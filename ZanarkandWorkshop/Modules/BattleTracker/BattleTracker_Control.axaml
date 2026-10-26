@@ -26,9 +26,9 @@
 			</StackPanel>
 		</DockPanel>
 
-		<DockPanel Height="50" DockPanel.Dock="Bottom">
+		<Border Classes="editorFooter" DockPanel.Dock="Bottom"><DockPanel Height="50">
 			<Button Margin="0,0,10,0" HorizontalAlignment="Right" IsEnabled="{Binding LoadEnabled}" Click="Button_LoadIngame">Load Ingame</Button>
-		</DockPanel>
+		</DockPanel></Border>
 		
 		<Grid ColumnDefinitions="*,*">
 			

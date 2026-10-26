@@ -215,8 +215,7 @@ namespace FFXProjectEditor.Files
             [Data] public ushort ModelId { get; set; }
             [Data] public byte IconId { get; set; }
             [Data] public byte DoomCount { get; set; }
-            [Data] public sbyte ArenaId { get; set; }
-            [Data] public byte ArenaIdPadding { get; set; }
+            [Data] public ushort ArenaId { get; set; }
             [Data] public short SoundId { get; set; }
             [Data(Count=4)] public byte[] Padding { get; set; }
         }

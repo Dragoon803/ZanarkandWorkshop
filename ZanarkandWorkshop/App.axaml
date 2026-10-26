@@ -8,6 +8,13 @@
 		
         <FluentTheme />
 		<StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+        <Style Selector="TextBlock.infoNote">
+            <Setter Property="Foreground" Value="{DynamicResource EditorInfoNoteBrush}"/>
+        </Style>
+        <Style Selector="Border.editorFooter">
+            <Setter Property="BorderBrush" Value="#555555"/>
+            <Setter Property="BorderThickness" Value="0,1,0,0"/>
+        </Style>
 
 		<Style Selector="ToggleSwitch">
 			<Setter Property="OnContent" Value=""/>
@@ -23,6 +30,7 @@
 
 	<Application.Resources>
 		<ResourceDictionary>
+            <SolidColorBrush x:Key="EditorInfoNoteBrush" Color="#7EB6E8"/>
 			<ResourceDictionary.MergedDictionaries>
 				<ResourceInclude Source="/Modules/MonEditor/MonEditorDrop_Template.axaml"/>
 				<ResourceInclude Source="/ControlTemplates/Property_Template.axaml"/>

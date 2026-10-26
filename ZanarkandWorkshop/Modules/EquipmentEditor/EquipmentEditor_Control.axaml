@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:FFXProjectEditor" x:Class="FFXProjectEditor.EquipmentEditor_Control">
+  <UserControl.Styles>
+    <Style Selector="ComboBox"><Setter Property="MinWidth" Value="200"/><Setter Property="MaxDropDownHeight" Value="360"/></Style>
+    <Style Selector="TextBox"><Setter Property="MinWidth" Value="160"/></Style>
+    <Style Selector="Expander"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+  </UserControl.Styles>
+  <UserControl.Resources>
+    <DataTemplate x:Key="AppearanceTemplate"><TextBlock Text="{Binding DropdownDisplay}"/></DataTemplate>
+    <DataTemplate x:Key="OptionTemplate"><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate>
+    <DataTemplate x:Key="EquipmentListTemplate">
+      <StackPanel Spacing="5" Margin="0,3" ToolTip.Tip="{Binding Label}">
+        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Background="{Binding SourceColor}" CornerRadius="3" Padding="6,1" Margin="0,0,8,0" ToolTip.Tip="{Binding SourceDescription}">
+            <TextBlock Text="{Binding SourceLabel}" FontSize="12" Foreground="#FFFFFF"/>
+          </Border>
+          <TextBlock Grid.Column="1" Text="{Binding Details}" FontSize="12" Foreground="#DDDDDD" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </Grid>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Border Padding="16,10" BorderBrush="#555555" BorderThickness="0,0,0,1">
+      <TextBlock Text="Weapon &amp; Armor Editor" FontSize="22" FontWeight="Bold"/>
+    </Border>
+    <TextBlock Grid.Row="1" Margin="16,8" Classes="infoNote" Text="{Binding LoadNotes}" IsVisible="{Binding HasLoadNotes}" TextWrapping="Wrap"/>
+    <TabControl Grid.Row="2" Margin="12" x:Name="EditorTabs" SelectedIndex="{Binding ActiveTab, Mode=TwoWay}">
+      <TabItem Header="Equipment">
+        <Grid Margin="0,12,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="250" MinWidth="220" MaxWidth="300"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*" MinWidth="690"/></Grid.ColumnDefinitions>
+          <Grid RowDefinitions="Auto,Auto,Auto,*">
+            <ComboBox ItemsSource="{Binding Sources}" SelectedItem="{Binding SourceFilter, Mode=TwoWay}" ItemTemplate="{StaticResource OptionTemplate}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+            <ComboBox Grid.Row="1" ItemsSource="{Binding CharacterFilters}" SelectedItem="{Binding CharacterFilter, Mode=TwoWay}" ItemTemplate="{StaticResource OptionTemplate}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+            <ComboBox Grid.Row="2" ItemsSource="{Binding Types}" SelectedItem="{Binding TypeFilter, Mode=TwoWay}" ItemTemplate="{StaticResource OptionTemplate}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+            <ListBox Grid.Row="3" x:Name="EquipmentList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" ItemTemplate="{StaticResource EquipmentListTemplate}"/>
+          </Grid>
+          <GridSplitter Grid.Column="1" Width="6" Background="#444444" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" HorizontalAlignment="Stretch" ToolTip.Tip="Drag to resize the equipment list"/>
+          <ScrollViewer Grid.Column="2" Margin="12,0,0,0" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="14">
+              <TextBlock IsVisible="{Binding HasRecordNote}" Text="{Binding RecordNote}" ToolTip.Tip="{Binding RecordDetails}" Classes="infoNote" TextWrapping="Wrap"/>
+              <StackPanel Spacing="14" IsVisible="{Binding HasSelection}">
+                <TextBlock Text="{Binding Selected.Label}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding RewardLocationText}" IsVisible="{Binding ShowRewardLocations}" Classes="infoNote" TextWrapping="Wrap"
+                           ToolTip.Tip="Unused means unused in the original game; mods may differ. Maps use saved project data and may miss scripted rewards. Availability can depend on story progress. Reopen this editor after changing locations."/>
+                <Grid ColumnDefinitions="520,*">
+                <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="130,*" RowDefinitions="Auto,Auto">
+                  <TextBlock Text="Owner"/><TextBlock Grid.Column="1" Text="{Binding Owner}"/>
+                  <TextBlock Grid.Row="1" Text="Equipped by"/><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding EquippedBy}" TextWrapping="Wrap"/>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding CoreProperties}"><ItemsControl.ItemTemplate><DataTemplate>
+                  <Grid ColumnDefinitions="Auto,*">
+                  <local:Property_Template Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}" Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="5" BorderWidth="360" ValueBorderWidth="135" HorizontalAlignment="Left"/>
+                  <TextBlock Grid.Column="1" Classes="infoNote" Text="{Binding Note}" Margin="8,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                  </Grid>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                <ItemsControl ItemsSource="{Binding Choices}"><ItemsControl.ItemTemplate><DataTemplate>
+                  <Grid ColumnDefinitions="140,*" Margin="0,4"><TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=OneWay}" ItemTemplate="{StaticResource OptionTemplate}" HorizontalAlignment="Left" Width="300" DropDownOpened="Choice_Opened" DropDownClosed="Choice_Closed" KeyUp="Choice_KeyUp"/>
+                  </Grid>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                </StackPanel>
+                <Grid x:Name="EquipmentPreview" Grid.Column="1" RowDefinitions="180,Auto" Margin="12,0,0,0" VerticalAlignment="Top">
+                  <Image IsVisible="{Binding HasPreviewImage}" Source="{Binding PreviewAppearance.Thumbnail}" Width="180" Height="180" Stretch="Uniform" HorizontalAlignment="Center"/>
+                  <TextBlock x:Name="EquipmentPreviewInfo" Grid.Row="1" Margin="0,8,0,0" Width="300" MaxWidth="{Binding Bounds.Width, ElementName=EquipmentPreview}" Text="{Binding Prediction}" TextWrapping="Wrap" TextAlignment="Left" HorizontalAlignment="Center"/>
+                </Grid>
+                </Grid>
+                <Expander Header="Auto Abilities" IsExpanded="True"><StackPanel Margin="8" Spacing="8">
+                  <ItemsControl ItemsSource="{Binding AbilityProperties}" HorizontalAlignment="Left"><ItemsControl.ItemTemplate><DataTemplate>
+                    <local:Property_Template Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}" Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="5" BorderWidth="360" ValueBorderWidth="135" HorizontalAlignment="Left"/>
+                  </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                  <ItemsControl ItemsSource="{Binding Abilities}"><ItemsControl.ItemTemplate><DataTemplate>
+                    <Grid ColumnDefinitions="100,*" Margin="0,4"><TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                      <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=OneWay}" ItemTemplate="{StaticResource OptionTemplate}" HorizontalAlignment="Left" Width="300" DropDownOpened="Choice_Opened" DropDownClosed="Choice_Closed" KeyUp="Choice_KeyUp"/>
+                    </Grid>
+                  </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                  <TextBlock Text="{Binding SlotNote}" ToolTip.Tip="{Binding SlotDetails}" Classes="infoNote" TextWrapping="Wrap"/>
+                </StackPanel></Expander>
+                <Expander Header="Flags" IsExpanded="True"><ItemsControl Margin="8" ItemsSource="{Binding Flags}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate><DataTemplate>
+                  <CheckBox Content="{Binding Label}" IsChecked="{Binding Value, Mode=TwoWay}" Margin="4"/>
+                </DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Expander>
+                <Expander Header="Change Owner / Transfer"><StackPanel Margin="8" Spacing="8">
+                  <TextBlock Text="New owner"/>
+                  <ComboBox ItemsSource="{Binding Characters}" SelectedItem="{Binding TransferOwner, Mode=TwoWay}" ItemTemplate="{StaticResource OptionTemplate}" Width="300" HorizontalAlignment="Left"/>
+                  <TextBlock Text="Replacement for the previous owner's starting weapon" TextWrapping="Wrap" IsVisible="{Binding IsStarting}"/>
+                  <ComboBox IsVisible="{Binding IsStarting}" ItemsSource="{Binding ReplacementOptions}" SelectedItem="{Binding Replacement, Mode=TwoWay}" ItemTemplate="{StaticResource OptionTemplate}" Width="300" HorizontalAlignment="Left"/>
+                  <TextBlock Classes="infoNote" Text="{Binding TransferNote}" ToolTip.Tip="{Binding TransferDetails}" TextWrapping="Wrap"/>
+                  <Button Content="Change Owner" Click="Transfer_Click" IsEnabled="{Binding CanTransfer}"/>
+                </StackPanel></Expander>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </TabItem>
+      <TabItem Header="Names &amp; Appearance" IsEnabled="{Binding HasNames}">
+        <Grid Margin="0,12,0,0">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="250" MinWidth="220" MaxWidth="300"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*" MinWidth="500"/></Grid.ColumnDefinitions>
+          <Grid RowDefinitions="Auto,Auto,*">
+            <ComboBox ItemsSource="{Binding NameCharacters}" SelectedItem="{Binding NameCharacter, Mode=TwoWay}" ItemTemplate="{StaticResource OptionTemplate}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+            <ComboBox Grid.Row="1" ItemsSource="{Binding Types}" SelectedItem="{Binding NameTypeFilter, Mode=TwoWay}" ItemTemplate="{StaticResource OptionTemplate}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+            <ListBox Grid.Row="2" x:Name="NameList" ItemsSource="{Binding NameRows}" SelectedItem="{Binding NameRow, Mode=TwoWay}" ItemTemplate="{StaticResource OptionTemplate}"/>
+          </Grid>
+          <GridSplitter Grid.Column="1" Width="6" Background="#444444" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" HorizontalAlignment="Stretch" ToolTip.Tip="Drag to resize the name list"/>
+          <ScrollViewer Grid.Column="2" Margin="12,0,0,0" HorizontalScrollBarVisibility="Disabled"><StackPanel Spacing="12">
+            <TextBlock Classes="infoNote" Text="Changes apply to all gear using this character's name entry." ToolTip.Tip="Affects this character's starting gear, rewards, and customized gear. The game chooses a name using its existing ability and flag rules." TextWrapping="Wrap"/>
+            <StackPanel Spacing="10" IsVisible="{Binding HasNameSelection}">
+              <TextBlock Text="{Binding NameRow.Label}" FontSize="18"/>
+              <Grid ColumnDefinitions="Auto,*">
+                <TextBlock Text="Name"/>
+                <TextBlock Grid.Column="1" Margin="12,0,0,0" Classes="infoNote" Text="Names use the English game's character set." ToolTip.Tip="Leave the field to apply the name, then Save to keep it. Other characters' names are unchanged." TextWrapping="Wrap"/>
+              </Grid>
+              <TextBox Width="300" HorizontalAlignment="Left" Text="{Binding NormalName, Mode=TwoWay}" LostFocus="Name_LostFocus"/>
+              <TextBlock Text="{Binding NameModelLabel}" HorizontalAlignment="Left"/>
+              <ComboBox Width="300" ItemsSource="{Binding NameAppearanceOptions}" SelectedItem="{Binding NameAppearance, Mode=OneWay}" ItemTemplate="{StaticResource AppearanceTemplate}" HorizontalAlignment="Left"
+                        DropDownOpened="NameAppearance_Opened" DropDownClosed="NameAppearance_Closed" KeyUp="NameAppearance_KeyUp"/>
+              <Image Source="{Binding NameAppearance.Thumbnail}" Height="220" Stretch="Uniform" HorizontalAlignment="Left"/>
+              <Expander Header="Naming Requirements" IsExpanded="False">
+                <StackPanel Margin="12" Spacing="12">
+                  <TextBlock Text="{Binding NamingRequirements}" TextWrapping="Wrap"/>
+                  <TextBlock Classes="infoNote" Text="{Binding NamingPriorityNote}" TextWrapping="Wrap"
+                             ToolTip.Tip="Original naming rules check all four abilities, including those in hidden slots."/>
+                </StackPanel>
+              </Expander>
+            </StackPanel>
+          </StackPanel></ScrollViewer>
+        </Grid>
+      </TabItem>
+    </TabControl>
+    <Border Classes="editorFooter" Grid.Row="3" MinHeight="50">
+      <Grid ColumnDefinitions="*,Auto" Margin="20,4">
+        <Grid ColumnDefinitions="Auto,*">
+          <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+            <TextBox Width="200" Watermark="Search equipment…" ToolTip.Tip="Search names, characters, or IDs" Text="{Binding Filter, Mode=TwoWay}" Tag="EditorHistoryShortcuts" IsVisible="{Binding ShowEquipmentSearch}"/>
+            <TextBox Width="200" Watermark="Search names or IDs…" ToolTip.Tip="Search name or hexadecimal ID" Text="{Binding NameFilter, Mode=TwoWay}" Tag="EditorHistoryShortcuts" IsVisible="{Binding ShowNameSearch}"/>
+          </StackPanel>
+          <TextBlock Grid.Column="1" Text="{Binding History}" ToolTip.Tip="{Binding History}" Foreground="#DDDDDD" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        </Grid>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+          <Button Content="Undo" IsEnabled="{Binding CanUndo}" Click="Undo_Click"/>
+          <Button Content="Redo" IsEnabled="{Binding CanRedo}" Click="Redo_Click"/>
+          <Button Content="Undo All" IsEnabled="{Binding IsDirty}" Click="UndoAll_Click"/>
+          <Button Content="Save" Click="Save_Click" IsEnabled="{Binding IsDirty}"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

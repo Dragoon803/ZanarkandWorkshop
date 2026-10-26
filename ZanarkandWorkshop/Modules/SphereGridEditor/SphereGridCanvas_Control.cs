@@ -23,6 +23,15 @@ public sealed class SphereGridCanvas_Control : Control
     public static readonly StyledProperty<SphereGridGraph?> GraphProperty =
         AvaloniaProperty.Register<SphereGridCanvas_Control, SphereGridGraph?>(nameof(Graph));
 
+    public static readonly StyledProperty<SphereGridVisualWidths?> VisualWidthsProperty =
+        AvaloniaProperty.Register<SphereGridCanvas_Control, SphereGridVisualWidths?>(nameof(VisualWidths));
+    public SphereGridVisualWidths? VisualWidths
+    {
+        get => GetValue(VisualWidthsProperty);
+        set => SetValue(VisualWidthsProperty, value);
+    }
+    private readonly Dictionary<SphereGridLink, SphereGridLinkShape> _linkShapes = new();
+
     public static readonly StyledProperty<SphereGridNode?> SelectedNodeProperty =
         AvaloniaProperty.Register<SphereGridCanvas_Control, SphereGridNode?>(
             nameof(SelectedNode), defaultBindingMode: BindingMode.TwoWay);
@@ -126,7 +135,7 @@ public sealed class SphereGridCanvas_Control : Control
     static SphereGridCanvas_Control()
     {
         AffectsRender<SphereGridCanvas_Control>(
-            GraphProperty, SelectedNodeProperty, ColorOverridesProperty,
+            GraphProperty, VisualWidthsProperty, SelectedNodeProperty, ColorOverridesProperty,
             SelectedLinkIndexProperty, PreviewAnchorNodeIndexProperty,
             PreviewLinkNodeAIndexProperty, PreviewLinkNodeBIndexProperty);
     }
@@ -139,13 +148,15 @@ public sealed class SphereGridCanvas_Control : Control
         PointerReleased += OnPointerReleased;
         PointerExited += (_, _) => ToolTip.SetTip(this, null);
         PointerWheelChanged += OnPointerWheelChanged;
-        SizeChanged += (_, _) => ResetTransformForViewportChange();
+        SizeChanged += (_, _) => { EnsureTransform(); InvalidateVisual(); };
         ToolTip.SetShowDelay(this, 120);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == GraphProperty || change.Property == VisualWidthsProperty)
+            _linkShapes.Clear();
         if (change.Property == GraphProperty)
         {
             SphereGridGraph? previous = _renderedGraph;
@@ -203,14 +214,23 @@ public sealed class SphereGridCanvas_Control : Control
 
     private void EnsureTransform()
     {
-        if (Graph is null)
+        if (Graph is null || Bounds.Width <= 0 || Bounds.Height <= 0)
             return;
-        if (!_transform.IsValid || _transformSize != Bounds.Size)
+        if (!_transform.IsValid)
         {
             _transform = GraphTransform.Fit(Graph.Bounds, Bounds);
             _transformSize = Bounds.Size;
             _fitScale = _transform.Scale;
             ZoomPercent = 100;
+        }
+        else if (_transformSize != Bounds.Size)
+        {
+            // Editor tabs have different heights. Keep the same world point at
+            // the viewport center and preserve scale when their layout changes.
+            _transform = _transform.Pan(
+                (Bounds.Width - _transformSize.Width) / 2,
+                (Bounds.Height - _transformSize.Height) / 2);
+            _transformSize = Bounds.Size;
         }
     }
 
@@ -241,52 +261,11 @@ public sealed class SphereGridCanvas_Control : Control
                 selectedLink ? new SolidColorBrush(Color.Parse("#FFB35C")) :
                 highlighted ? Brushes.White : new SolidColorBrush(Color.Parse("#68717D")),
                 selectedLink ? 3.0 : highlighted ? 2.2 : 1.1);
-            Point start = ToScreen(Graph.File.Nodes[link.NodeAIndex]);
-            Point end = ToScreen(Graph.File.Nodes[link.NodeBIndex]);
-            int anchorIndex = selectedLink && PreviewAnchorNodeIndex >= 0
-                ? PreviewAnchorNodeIndex
-                : link.AnchorNodeIndex;
-            if (anchorIndex == ushort.MaxValue)
-            {
-                context.DrawLine(pen, start, end);
-                continue;
-            }
-
-            if (anchorIndex >= Graph.File.Nodes.Count)
-            {
-                context.DrawLine(pen, start, end);
-                continue;
-            }
-            Point anchor = ToScreen(Graph.File.Nodes[anchorIndex]);
-            // The anchor is the center of the circular arc, not a point the line
-            // passes through. Stock links place A and B at approximately the same
-            // radius from this node. Sample the shorter arc explicitly so the chosen
-            // center cannot be confused with the alternate circle through A and B.
-            double startAngle = Math.Atan2(start.Y - anchor.Y, start.X - anchor.X);
-            double endAngle = Math.Atan2(end.Y - anchor.Y, end.X - anchor.X);
-            double delta = endAngle - startAngle;
-            while (delta > Math.PI) delta -= Math.PI * 2;
-            while (delta < -Math.PI) delta += Math.PI * 2;
-            double startRadius = Math.Sqrt(
-                Math.Pow(start.X - anchor.X, 2) + Math.Pow(start.Y - anchor.Y, 2));
-            double endRadius = Math.Sqrt(
-                Math.Pow(end.X - anchor.X, 2) + Math.Pow(end.Y - anchor.Y, 2));
-            double radius = (startRadius + endRadius) / 2;
-            int segments = Math.Max(8, (int)Math.Ceiling(Math.Abs(delta) * 12));
-            var geometry = new StreamGeometry();
-            using (StreamGeometryContext curve = geometry.Open())
-            {
-                curve.BeginFigure(start, false);
-                for (int segment = 1; segment < segments; segment++)
-                {
-                    double angle = startAngle + delta * segment / segments;
-                    curve.LineTo(new Point(
-                        anchor.X + Math.Cos(angle) * radius,
-                        anchor.Y + Math.Sin(angle) * radius));
-                }
-                curve.LineTo(end);
-            }
-            context.DrawGeometry(null, pen, geometry);
+            IReadOnlyList<SphereGridPoint> points = GetLinkShape(link).Points;
+            for (int i = 1; i < points.Count; i++)
+                context.DrawLine(pen,
+                    _transform.ToScreen(points[i - 1].X, points[i - 1].Y),
+                    _transform.ToScreen(points[i].X, points[i].Y));
         }
     }
 
@@ -440,8 +419,20 @@ public sealed class SphereGridCanvas_Control : Control
         }
 
         SphereGridNode? hovered = FindNode(pointer);
+        string? linkTip = null;
+        if (hovered is null && Graph is not null)
+        {
+            int index = FindLink(pointer);
+            if (index >= 0)
+            {
+                SphereGridLinkShape shape = GetLinkShape(Graph.File.Links[index]);
+                linkTip = $"Link #{index}: " + (shape.PointCount is int count
+                    ? $"{count} predicted points" : "point count unresolved");
+                if (shape.Problem is not null) linkTip += "\n" + shape.Problem;
+            }
+        }
         ToolTip.SetTip(this, hovered is null
-            ? null
+            ? linkTip
             : $"Node #{hovered.Index}\n{hovered.TypeInfo.Name}\n" +
               $"Section: {Graph!.Routes.Palette[GetCharacter(hovered.Index)].Name}\n" +
               $"Position: {hovered.X}, {hovered.Y}\nCluster: {hovered.ClusterIndex}");
@@ -490,40 +481,27 @@ public sealed class SphereGridCanvas_Control : Control
 
     private double DistanceToLink(SphereGridLink link, Point pointer)
     {
-        if (Graph is null || link.NodeAIndex >= Graph.File.Nodes.Count ||
-            link.NodeBIndex >= Graph.File.Nodes.Count)
-            return double.MaxValue;
-        Point start = ToScreen(Graph.File.Nodes[link.NodeAIndex]);
-        Point end = ToScreen(Graph.File.Nodes[link.NodeBIndex]);
-        int anchorIndex = link.Index == SelectedLinkIndex && PreviewAnchorNodeIndex >= 0
-            ? PreviewAnchorNodeIndex
-            : link.AnchorNodeIndex;
-        if (anchorIndex == ushort.MaxValue || anchorIndex >= Graph.File.Nodes.Count)
-            return DistanceToSegment(pointer, start, end);
-
-        Point anchor = ToScreen(Graph.File.Nodes[anchorIndex]);
-        double startAngle = Math.Atan2(start.Y - anchor.Y, start.X - anchor.X);
-        double endAngle = Math.Atan2(end.Y - anchor.Y, end.X - anchor.X);
-        double delta = endAngle - startAngle;
-        while (delta > Math.PI) delta -= Math.PI * 2;
-        while (delta < -Math.PI) delta += Math.PI * 2;
-        double startRadius = Distance(start, anchor);
-        double endRadius = Distance(end, anchor);
-        double radius = (startRadius + endRadius) / 2;
-        int segments = Math.Max(8, (int)Math.Ceiling(Math.Abs(delta) * 12));
+        IReadOnlyList<SphereGridPoint> points = GetLinkShape(link).Points;
         double closest = double.MaxValue;
-        Point previous = start;
-        for (int segment = 1; segment <= segments; segment++)
-        {
-            Point next = segment == segments
-                ? end
-                : new Point(
-                    anchor.X + Math.Cos(startAngle + delta * segment / segments) * radius,
-                    anchor.Y + Math.Sin(startAngle + delta * segment / segments) * radius);
-            closest = Math.Min(closest, DistanceToSegment(pointer, previous, next));
-            previous = next;
-        }
+        for (int i = 1; i < points.Count; i++)
+            closest = Math.Min(closest, DistanceToSegment(pointer,
+                _transform.ToScreen(points[i - 1].X, points[i - 1].Y),
+                _transform.ToScreen(points[i].X, points[i].Y)));
         return closest;
+    }
+
+    private SphereGridLinkShape GetLinkShape(SphereGridLink link)
+    {
+        if (Graph is null) return new(Array.Empty<SphereGridPoint>(), null, null);
+        if (link.Index == SelectedLinkIndex && PreviewAnchorNodeIndex >= 0 &&
+            PreviewAnchorNodeIndex <= ushort.MaxValue)
+            link = link with { AnchorNodeIndex = (ushort)PreviewAnchorNodeIndex };
+        if (!_linkShapes.TryGetValue(link, out SphereGridLinkShape? shape))
+        {
+            shape = SphereGridLinkGeometry.ForLink(Graph.File, link, VisualWidths ?? SphereGridGameProfile.VisualWidths);
+            _linkShapes[link] = shape;
+        }
+        return shape;
     }
 
     private static double DistanceToSegment(Point point, Point start, Point end)

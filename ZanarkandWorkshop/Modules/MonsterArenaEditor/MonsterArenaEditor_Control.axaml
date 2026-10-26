@@ -1,0 +1,124 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ x:Class="FFXProjectEditor.MonsterArenaEditor_Control">
+ <UserControl.Resources>
+  <ItemsPanelTemplate x:Key="ArenaItemsPanel"><StackPanel/></ItemsPanelTemplate>
+  <!-- Explicit label bindings give each recycled row and selection display its own text visual. -->
+  <DataTemplate x:Key="ArenaLabel">
+   <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"
+              VerticalAlignment="Center" ToolTip.Tip="{Binding Label}"/>
+  </DataTemplate>
+ </UserControl.Resources>
+ <UserControl.Styles>
+  <Style Selector="Expander"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+  <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="MaxDropDownHeight" Value="360"/><Setter Property="ItemsPanel" Value="{StaticResource ArenaItemsPanel}"/></Style>
+  <Style Selector="ListBox"><Setter Property="ItemsPanel" Value="{StaticResource ArenaItemsPanel}"/></Style>
+ </UserControl.Styles>
+ <Grid RowDefinitions="Auto,*,Auto">
+  <Border Padding="16,10" BorderBrush="#555555" BorderThickness="0,0,0,1"><TextBlock Text="Monster Arena Editor" FontSize="22" FontWeight="Bold"/></Border>
+  <Grid Grid.Row="1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="250" MinWidth="220" MaxWidth="300"/><ColumnDefinition Width="6"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <ListBox x:Name="ArenaLocationList" ItemsSource="{Binding Locations}" SelectedItem="{Binding SelectedLocation, Mode=TwoWay}">
+    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" TextWrapping="Wrap" Margin="0,5" ToolTip.Tip="{Binding Label}"/></DataTemplate></ListBox.ItemTemplate>
+   </ListBox>
+   <GridSplitter Grid.Column="1" Width="6" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="#444444" HorizontalAlignment="Stretch" ToolTip.Tip="Drag to resize the location list"/>
+   <Grid Grid.Column="2" Margin="12,12,12,12" RowDefinitions="Auto,Auto,*">
+    <TextBlock Text="{Binding LocationHeading}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+    <Expander Grid.Row="1" Header="Location Settings" x:Name="LocationSettings" Margin="0,0,0,12" GotFocus="Setup_Focused">
+     <StackPanel Margin="12" Spacing="10">
+      <Button Content="Repair Selection Arrow Layering" Click="RepairCursor_Click" IsVisible="{Binding NeedsCursorRepair}" ToolTip.Tip="Fix selection arrows hidden behind older expanded Arena menus. Save to apply, or Undo to cancel."/>
+      <Grid ColumnDefinitions="120,300" HorizontalAlignment="Left">
+       <TextBlock Text="Location name" VerticalAlignment="Center"/>
+       <TextBox Grid.Column="1" Width="300" Text="{Binding LocationName, Mode=TwoWay}" MaxLength="80" Tag="EditorHistoryShortcuts"/>
+      </Grid>
+     </StackPanel>
+    </Expander>
+    <Grid Grid.Row="2" ColumnDefinitions="220,16,*">
+     <Grid RowDefinitions="Auto,*">
+      <TextBlock Text="Monsters" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
+      <ListBox Grid.Row="1" x:Name="ArenaMonsterList" ItemTemplate="{StaticResource ArenaLabel}" ItemsSource="{Binding Monsters}" SelectedItem="{Binding SelectedMonster, Mode=TwoWay}"/>
+     </Grid>
+     <ScrollViewer Grid.Column="2" x:Name="ArenaDetailsScroll" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel Spacing="12" MinWidth="460">
+       <TextBlock Text="{Binding SelectedHeading}" FontSize="18" FontWeight="SemiBold"/>
+       <TextBlock Text="Choose an existing monster below to populate this location." IsVisible="{Binding !HasSelection}" Classes="infoNote" TextWrapping="Wrap"/>
+       <Expander x:Name="MonsterSetupSection" Header="Monster Setup" IsExpanded="True" IsEnabled="{Binding HasSelection}" GotFocus="Setup_Focused">
+        <StackPanel Spacing="10" Margin="12">
+         <Grid ColumnDefinitions="140,300" HorizontalAlignment="Left">
+          <TextBlock Text="Displayed monster" VerticalAlignment="Center"/>
+          <ComboBox Grid.Column="1" Width="300" ItemTemplate="{StaticResource ArenaLabel}" ItemsSource="{Binding MonsterOptions}" SelectedItem="{Binding DisplayMonster, Mode=TwoWay}"/>
+         </Grid>
+         <Grid ColumnDefinitions="140,300" HorizontalAlignment="Left">
+          <TextBlock Text="Battle to launch" VerticalAlignment="Center"/>
+          <ComboBox x:Name="ArenaBattle" Grid.Column="1" Width="300" ItemTemplate="{StaticResource ArenaLabel}" ItemsSource="{Binding BattleOptions}" SelectedItem="{Binding Battle, Mode=TwoWay}" ToolTip.Tip="{Binding Battle.Label}"/>
+         </Grid>
+         <TextBlock Text="Experimental direct target: saves an event patch and uses the current party." IsVisible="{Binding HasDirectBattle}" Classes="infoNote" TextWrapping="Wrap" ToolTip.Tip="{Binding BattleNote}"/>
+         <Grid ColumnDefinitions="140,300" HorizontalAlignment="Left">
+          <TextBlock Text="Capture / unlock" VerticalAlignment="Center"/>
+          <ComboBox Grid.Column="1" Width="300" ItemTemplate="{StaticResource ArenaLabel}" ItemsSource="{Binding CaptureOptions}" SelectedItem="{Binding Capture, Mode=TwoWay}"/>
+         </Grid>
+        </StackPanel>
+       </Expander>
+       <Expander x:Name="FightPriceSection" Header="Fight Price" IsExpanded="True" IsEnabled="{Binding HasSelection}" GotFocus="Price_Focused">
+        <StackPanel Margin="12" Spacing="10">
+         <Grid ColumnDefinitions="120,300" HorizontalAlignment="Left">
+          <TextBlock Text="Price supplied by" VerticalAlignment="Center"/>
+          <ComboBox x:Name="ArenaFightPrice" Grid.Column="1" Width="300" ItemTemplate="{StaticResource ArenaLabel}" ItemsSource="{Binding PriceOptions}" SelectedItem="{Binding PriceReference, Mode=TwoWay}"/>
+         </Grid>
+         <Grid ColumnDefinitions="120,165" HorizontalAlignment="Left">
+          <TextBlock Text="Fight cost (gil)" VerticalAlignment="Center"/>
+          <TextBox Grid.Column="1" Text="{Binding Gil, Mode=TwoWay}" IsEnabled="{Binding CanEditPrice}" MaxLength="10" Tag="EditorHistoryShortcuts"/>
+         </Grid>
+         <TextBlock Text="{Binding SharedPriceNote}" TextWrapping="Wrap" Classes="infoNote"/>
+         <TextBlock Text="{Binding PaymentNote}" IsVisible="{Binding HasPaymentException}" TextWrapping="Wrap" Classes="infoNote"/>
+         <Button Content="Restore Original Fight Price…" Click="RestorePrice_Click" IsEnabled="{Binding CanEditPrice}" HorizontalAlignment="Left"/>
+        </StackPanel>
+       </Expander>
+       <WrapPanel GotFocus="Setup_Focused">
+        <Button Content="Remove from Location" Click="Remove_Click" IsEnabled="{Binding CanRemove}" Margin="0,0,8,4" ToolTip.Tip="{Binding RemoveNote}"/>
+        <Button Content="Restore Original Entry…" Click="RestoreEntry_Click" IsEnabled="{Binding CanRestoreEntry}" Margin="0,0,0,4"/>
+       </WrapPanel>
+       <Expander x:Name="RosterActionsSection" Header="Add or Replace Monster" GotFocus="Setup_Focused">
+        <StackPanel Margin="12" Spacing="10">
+         <Grid ColumnDefinitions="120,300" RowDefinitions="Auto,Auto,Auto,Auto" HorizontalAlignment="Left">
+          <TextBlock Text="Monster" VerticalAlignment="Center" Margin="0,0,0,10"/>
+          <ComboBox x:Name="ArenaAddMonster" Grid.Column="1" Width="300" Margin="0,0,0,10" ItemTemplate="{StaticResource ArenaLabel}" ItemsSource="{Binding AddMonsterOptions}" SelectedItem="{Binding AddMonster, Mode=TwoWay}"/>
+          <TextBlock Grid.Row="1" Text="Arena ID" VerticalAlignment="Center" Margin="0,0,0,10"/>
+          <StackPanel Grid.Row="1" Grid.Column="1" Width="300" Margin="0,0,0,10" Spacing="4">
+           <TextBlock Text="{Binding AddArenaIdDisplay}" ToolTip.Tip="NONE means no Arena ID is assigned."/>
+           <TextBlock Text="{Binding AddArenaIdNote}" TextWrapping="Wrap" Classes="infoNote"/>
+          </StackPanel>
+          <TextBlock Grid.Row="2" Text="Battle to launch" VerticalAlignment="Center" Margin="0,0,0,10"/>
+          <ComboBox Grid.Row="2" Grid.Column="1" Width="300" Margin="0,0,0,10" ItemTemplate="{StaticResource ArenaLabel}" ItemsSource="{Binding BattleOptions}" SelectedItem="{Binding AddBattle, Mode=TwoWay}" PlaceholderText="Choose battle" ToolTip.Tip="Determines which enemies appear in battle. Existing Arena monsters start with their current battle."/>
+          <TextBlock Grid.Row="3" Text="Fight cost (gil)" VerticalAlignment="Center"/>
+          <TextBox x:Name="ArenaAddGil" Grid.Row="3" Grid.Column="1" Width="300" Text="{Binding AddGil, Mode=TwoWay}" IsEnabled="{Binding CanEnterAddPrice}" MaxLength="10" ToolTip.Tip="Editable when no Arena entry uses this monster's price slot. Edit existing Arena prices in Fight Price above."/>
+         </Grid>
+         <TextBlock Text="{Binding AddCaptureInfo}" IsVisible="{Binding HasAddCaptureError}" TextWrapping="Wrap" Classes="infoNote"/>
+         <TextBlock Text="{Binding AddPriceNote}" IsVisible="{Binding HasAddPriceNote}" TextWrapping="Wrap" Classes="infoNote"/>
+         <TextBlock Text="{Binding AddNote}" IsVisible="{Binding HasAddLayoutError}" TextWrapping="Wrap" Classes="infoNote"/>
+         <WrapPanel Margin="120,0,0,0">
+          <Button Content="Add Monster" Click="Add_Click" IsEnabled="{Binding CanAdd}" Margin="0,0,8,4"/>
+          <Button Content="Replace Selected" Click="Replace_Click" IsEnabled="{Binding CanReplace}" Margin="0,0,0,4"/>
+         </WrapPanel>
+        </StackPanel>
+       </Expander>
+      </StackPanel>
+     </ScrollViewer>
+    </Grid>
+   </Grid>
+  </Grid>
+  <Border Grid.Row="2" Classes="editorFooter" MinHeight="50">
+   <Grid ColumnDefinitions="*,Auto" Margin="20,4">
+    <Grid ColumnDefinitions="Auto,*">
+     <TextBox x:Name="ArenaSearch" Width="260" Watermark="Search locations or monsters…" ToolTip.Tip="Find matching locations or monsters across the Arena" Text="{Binding Filter, Mode=TwoWay}" Tag="EditorHistoryShortcuts" VerticalAlignment="Center" Margin="0,0,12,0"/>
+     <TextBlock Grid.Column="1" Text="{Binding Status}" ToolTip.Tip="{Binding Status}" Foreground="#DDDDDD" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+    </Grid>
+    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+     <Button Content="Undo" IsEnabled="{Binding CanUndo}" Click="Undo_Click"/>
+     <Button Content="Redo" IsEnabled="{Binding CanRedo}" Click="Redo_Click"/>
+     <Button Content="Undo All" IsEnabled="{Binding IsDirty}" Click="Discard_Click"/>
+     <Button Content="Save" IsEnabled="{Binding IsDirty}" Click="Save_Click"/>
+    </StackPanel>
+   </Grid>
+  </Border>
+ </Grid>
+</UserControl>

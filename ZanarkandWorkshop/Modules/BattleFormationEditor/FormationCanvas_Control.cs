@@ -10,11 +10,38 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using FFXProjectEditor.FfxLib.Battlefield;
+using FFXProjectEditor.FfxLib.BattleFormation;
 
 namespace FFXProjectEditor.Modules.BattleFormationEditor;
 
 public sealed class FormationCanvas_Control : Control
 {
+    public event Action? CameraDragStarted;
+    public event Action<bool, float, float>? CameraDragPreviewRequested;
+    public event Action? CameraDragCompleted;
+    public event Action? CameraDragCanceled;
+    private bool _editCameras;
+    private bool? _selectedCameraFocus;
+    private bool? _draggedCameraFocus;
+    public bool EditCameras
+    {
+        get => _editCameras;
+        set
+        {
+            if (_editCameras == value) return;
+            if (_dragStarted && _draggedCameraFocus is not null)
+                CameraDragCanceled?.Invoke();
+            if (_dragStarted && _dragged is not null)
+                PositionDragCanceled?.Invoke(_dragged);
+            _draggedCameraFocus = null;
+            _dragged = null;
+            _dragStarted = false;
+            _panning = false;
+            _editCameras = value;
+            InvalidateVisual();
+        }
+    }
+
     public event Action<FormationPositionRow>? PositionDragStarted;
     public event Action<FormationPositionRow, float, float>? PositionDragPreviewRequested;
     public event Action<FormationPositionRow>? PositionDragCompleted;
@@ -37,6 +64,9 @@ public sealed class FormationCanvas_Control : Control
 
     public static readonly StyledProperty<object?> CameraKeyProperty =
         AvaloniaProperty.Register<FormationCanvas_Control, object?>(nameof(CameraKey));
+
+    public static readonly StyledProperty<BattleCameraPreset?> SelectedCameraProperty =
+        AvaloniaProperty.Register<FormationCanvas_Control, BattleCameraPreset?>(nameof(SelectedCamera));
 
     public static readonly DirectProperty<FormationCanvas_Control, int> ZoomPercentProperty =
         AvaloniaProperty.RegisterDirect<FormationCanvas_Control, int>(
@@ -82,6 +112,12 @@ public sealed class FormationCanvas_Control : Control
         set => SetValue(CameraKeyProperty, value);
     }
 
+    public BattleCameraPreset? SelectedCamera
+    {
+        get => GetValue(SelectedCameraProperty);
+        set => SetValue(SelectedCameraProperty, value);
+    }
+
     public int ZoomPercent
     {
         get => _zoomPercent;
@@ -90,7 +126,8 @@ public sealed class FormationCanvas_Control : Control
 
     static FormationCanvas_Control()
     {
-        AffectsRender<FormationCanvas_Control>(ItemsProperty, SelectedItemProperty, BattlefieldProperty);
+        AffectsRender<FormationCanvas_Control>(
+            ItemsProperty, SelectedItemProperty, BattlefieldProperty, SelectedCameraProperty);
     }
 
     public FormationCanvas_Control()
@@ -155,6 +192,7 @@ public sealed class FormationCanvas_Control : Control
             ZoomPercent = initialZoomPercent;
         }
         DrawBattlefield(context);
+        DrawSelectedCamera(context);
         foreach (FormationPositionRow point in points)
         {
             Point screen = _transform.ToScreen(point.X, point.Z);
@@ -175,6 +213,78 @@ public sealed class FormationCanvas_Control : Control
             context.DrawText(number,
                 new Point(screen.X - number.Width / 2, screen.Y - number.Height / 2));
         }
+    }
+
+    private void DrawSelectedCamera(DrawingContext context)
+    {
+        if (SelectedCamera is not { } camera || !_transform.IsValid)
+            return;
+
+        Point focus = _transform.ToScreen(camera.ReferenceX, camera.ReferenceZ);
+        (float cameraX, float cameraZ) = CameraWorldPosition(camera);
+        Point position = _transform.ToScreen(cameraX, cameraZ);
+        var connector = new Pen(
+            new SolidColorBrush(Color.Parse("#D8FFD166")), 2,
+            dashStyle: new DashStyle(new[] { 6d, 5d }, 0));
+
+        context.DrawLine(connector, position, focus);
+        DrawCameraIcon(context, position, focus);
+        DrawFocusIcon(context, focus);
+        if (EditCameras && _selectedCameraFocus is bool selectedFocus)
+            context.DrawEllipse(null, new Pen(Brushes.White, 2),
+                selectedFocus ? focus : position, 15, 15);
+    }
+
+    private static (float X, float Z) CameraWorldPosition(BattleCameraPreset camera)
+    {
+        if (!camera.IsPolar)
+            return (camera.CameraX, camera.CameraZ);
+
+        double angle = camera.CameraX * Math.PI / 180d;
+        double elevation = camera.CameraY * Math.PI / 180d;
+        double horizontalDistance = camera.CameraZ * Math.Cos(elevation);
+        return (
+            camera.ReferenceX + (float)(Math.Sin(angle) * horizontalDistance),
+            camera.ReferenceZ + (float)(Math.Cos(angle) * horizontalDistance));
+    }
+
+    private static void DrawCameraIcon(DrawingContext context, Point center, Point focus)
+    {
+        var fill = new SolidColorBrush(Color.Parse("#FFD166"));
+        var outline = new Pen(Brushes.Black, 1.5);
+        var body = new Rect(center.X - 8, center.Y - 6, 14, 12);
+        context.DrawRectangle(fill, outline, body, 2, 2);
+
+        Vector direction = focus - center;
+        if (direction.Length < 0.01)
+            direction = new Vector(1, 0);
+        direction /= direction.Length;
+        Vector perpendicular = new(-direction.Y, direction.X);
+        Point baseCenter = center + direction * 5;
+        Point tip = center + direction * 13;
+        var lens = new StreamGeometry();
+        using (StreamGeometryContext path = lens.Open())
+        {
+            path.BeginFigure(baseCenter + perpendicular * 5, true);
+            path.LineTo(tip + perpendicular * 7);
+            path.LineTo(tip - perpendicular * 7);
+            path.LineTo(baseCenter - perpendicular * 5);
+            path.EndFigure(true);
+        }
+        context.DrawGeometry(fill, outline, lens);
+    }
+
+    private static void DrawFocusIcon(DrawingContext context, Point center)
+    {
+        var fill = new SolidColorBrush(Color.Parse("#72E0FF"));
+        var outline = new Pen(Brushes.Black, 1.5);
+        var crosshair = new Pen(Brushes.White, 1.5);
+        context.DrawEllipse(fill, outline, center, 8, 8);
+        context.DrawEllipse(null, crosshair, center, 3, 3);
+        context.DrawLine(crosshair, new Point(center.X - 12, center.Y), new Point(center.X - 7, center.Y));
+        context.DrawLine(crosshair, new Point(center.X + 7, center.Y), new Point(center.X + 12, center.Y));
+        context.DrawLine(crosshair, new Point(center.X, center.Y - 12), new Point(center.X, center.Y - 7));
+        context.DrawLine(crosshair, new Point(center.X, center.Y + 7), new Point(center.X, center.Y + 12));
     }
 
     private void ItemsChanged(IEnumerable<FormationPositionRow>? items)
@@ -251,6 +361,30 @@ public sealed class FormationCanvas_Control : Control
         InvalidateVisual();
     }
 
+    public void CenterSelectedCamera()
+    {
+        if (SelectedCamera is not { } camera || Bounds.Width <= 0 || Bounds.Height <= 0)
+            return;
+
+        (float x, float z) = CameraWorldPosition(camera);
+        if (!float.IsFinite(x) || !float.IsFinite(z) ||
+            !float.IsFinite(camera.ReferenceX) || !float.IsFinite(camera.ReferenceZ))
+            return;
+        double width = Math.Max(100, Math.Abs((double)x - camera.ReferenceX));
+        double height = Math.Max(100, Math.Abs((double)z - camera.ReferenceZ));
+        double scale = Math.Min(Math.Max(1, Bounds.Width - 80) / width,
+            Math.Max(1, Bounds.Height - 120) / height);
+        double centerX = ((double)x + camera.ReferenceX) / 2;
+        double centerZ = ((double)z + camera.ReferenceZ) / 2;
+        _transform = new ViewTransform(centerX - width / 2, centerZ - height / 2,
+            scale, (Bounds.Width - width * scale) / 2,
+            (Bounds.Height - height * scale) / 2, width * scale, height * scale);
+        _transformSize = Bounds.Size;
+        _fitScale = scale;
+        ZoomPercent = 100;
+        InvalidateVisual();
+    }
+
     private void OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
         ZoomAt(e.GetPosition(this), e.Delta.Y > 0 ? 1.15 : 1 / 1.15);
@@ -272,8 +406,41 @@ public sealed class FormationCanvas_Control : Control
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        FormationPositionRow[] points = Items?.ToArray() ?? Array.Empty<FormationPositionRow>();
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || !_transform.IsValid)
+            return;
         Point pointer = e.GetPosition(this);
+        if (EditCameras)
+        {
+            if (SelectedCamera is { } camera)
+            {
+                (float x, float z) = CameraWorldPosition(camera);
+                Point location = _transform.ToScreen(x, z);
+                Point focus = _transform.ToScreen(camera.ReferenceX, camera.ReferenceZ);
+                double cameraDistance = Distance(location, pointer);
+                double focusDistance = Distance(focus, pointer);
+                if (Math.Min(cameraDistance, focusDistance) <= 14)
+                {
+                    // When the markers overlap exactly, repeated clicks alternate
+                    // the target so both camera and focus remain accessible.
+                    if (Math.Abs(focusDistance - cameraDistance) < 0.01)
+                        _draggedCameraFocus = _selectedCameraFocus != true;
+                    else
+                        _draggedCameraFocus = focusDistance < cameraDistance;
+                    _selectedCameraFocus = _draggedCameraFocus;
+                    InvalidateVisual();
+                    _dragStartPoint = pointer;
+                    _dragOffset = (_draggedCameraFocus.Value ? focus : location) - pointer;
+                    _dragStarted = false;
+                    e.Pointer.Capture(this);
+                    return;
+                }
+            }
+            _panning = true;
+            _lastPanPoint = pointer;
+            e.Pointer.Capture(this);
+            return;
+        }
+        FormationPositionRow[] points = Items?.ToArray() ?? Array.Empty<FormationPositionRow>();
         FormationPositionRow? nearest = points
             .Select(point => (Point: point, Screen: _transform.ToScreen(point.X, point.Z)))
             .Where(candidate => Distance(candidate.Screen, pointer) <= 14)
@@ -311,9 +478,24 @@ public sealed class FormationCanvas_Control : Control
             return;
         }
 
+        if (_draggedCameraFocus is bool focus && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            if (!_dragStarted)
+            {
+                if (Distance(pointer, _dragStartPoint) < 4) return;
+                _dragStarted = true;
+                CameraDragStarted?.Invoke();
+            }
+            Point cameraTarget = pointer + _dragOffset;
+            (float cameraX, float cameraZ) = _transform.ToWorld(new Point(
+                Math.Clamp(cameraTarget.X, 0, Bounds.Width), Math.Clamp(cameraTarget.Y, 0, Bounds.Height)));
+            CameraDragPreviewRequested?.Invoke(focus, cameraX, cameraZ);
+            return;
+        }
+
         if (_dragged is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
-            FormationPositionRow? hovered = FindNearest(pointer, 14);
+            FormationPositionRow? hovered = EditCameras ? null : FindNearest(pointer, 14);
             ToolTip.SetTip(this, hovered?.TooltipText);
             return;
         }
@@ -335,6 +517,9 @@ public sealed class FormationCanvas_Control : Control
 
     private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_dragStarted && _draggedCameraFocus is not null)
+            CameraDragCompleted?.Invoke();
+        _draggedCameraFocus = null;
         if (_dragStarted && _dragged is not null)
             PositionDragCompleted?.Invoke(_dragged);
         _dragged = null;
@@ -345,6 +530,9 @@ public sealed class FormationCanvas_Control : Control
 
     private void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
+        if (_dragStarted && _draggedCameraFocus is not null)
+            CameraDragCanceled?.Invoke();
+        _draggedCameraFocus = null;
         if (_dragStarted && _dragged is not null)
             PositionDragCanceled?.Invoke(_dragged);
         _dragged = null;
@@ -366,12 +554,21 @@ public sealed class FormationCanvas_Control : Control
     private ViewTransform ClampToVisiblePoints(ViewTransform transform)
     {
         FormationPositionRow[] points = Items?.ToArray() ?? Array.Empty<FormationPositionRow>();
-        if (points.Length == 0)
-            return transform;
-
-        Point[] screenPoints = points
+        List<Point> screenPoints = points
             .Select(point => transform.ToScreen(point.X, point.Z))
-            .ToArray();
+            .ToList();
+        if (SelectedCamera is { } camera)
+        {
+            (float x, float z) = CameraWorldPosition(camera);
+            if (float.IsFinite(x) && float.IsFinite(z) &&
+                float.IsFinite(camera.ReferenceX) && float.IsFinite(camera.ReferenceZ))
+            {
+                screenPoints.Add(transform.ToScreen(x, z));
+                screenPoints.Add(transform.ToScreen(camera.ReferenceX, camera.ReferenceZ));
+            }
+        }
+        if (screenPoints.Count == 0)
+            return transform;
         double minX = screenPoints.Min(point => point.X);
         double maxX = screenPoints.Max(point => point.X);
         double minY = screenPoints.Min(point => point.Y);

@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:FFXProjectEditor" x:Class="FFXProjectEditor.StartingGearEditor_Control">
+  <UserControl.Styles>
+    <Style Selector="ComboBox">
+      <Setter Property="Width" Value="300"/>
+      <Setter Property="MaxDropDownHeight" Value="360"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="Expander">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+  </UserControl.Styles>
+    <StackPanel Spacing="12">
+      <Expander Header="Auto Abilities" IsExpanded="True">
+      <StackPanel Margin="8" Spacing="8">
+      <ItemsControl ItemsSource="{Binding AbilityProperties}" HorizontalAlignment="Left">
+        <ItemsControl.ItemTemplate><DataTemplate>
+          <local:Property_Template HorizontalAlignment="Left" Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}"
+             Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="5" BorderWidth="360" ValueBorderWidth="135"/>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ItemsControl ItemsSource="{Binding Abilities}">
+        <ItemsControl.ItemTemplate><DataTemplate>
+          <Grid ColumnDefinitions="70,*" Margin="0,4">
+            <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=TwoWay}">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+<TextBlock Classes="infoNote" Text="{Binding SlotNote}" TextWrapping="Wrap"/>
+      </StackPanel>
+      </Expander>
+      <Expander Header="Flags" IsExpanded="True">
+          <ItemsControl Margin="8" ItemsSource="{Binding Flags}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding Value, Mode=TwoWay}" Margin="4"/></DataTemplate></ItemsControl.ItemTemplate>
+          </ItemsControl>
+      </Expander>
+    </StackPanel>
+</UserControl>
+
+

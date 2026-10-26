@@ -1,0 +1,2006 @@
+[
+  {
+    "Kind": "Items",
+    "Id": 0,
+    "Location": "Besaid Village",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Besaid Village\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/bs/bsvr0600/bsvr0600.ebp",
+        "Line": 939008,
+        "Call": "D6C7                  AD1E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#0 [40020000h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/bs/bsvr0600/bsvr0600.ebp",
+        "Line": 939041,
+        "Call": "D78A                  AD1E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#0 [40020000h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 2,
+    "Location": "S.S. Winno - Corridor",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/sw/swin0400/swin0400.ebp",
+      "Line": 887970
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: S.S. Winno - Corridor\nMerchant: O'aka. These shop calls set the event price to 100%; the donation tiers are applied at his Mushroom Rock shops.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/sw/swin0400/swin0400.ebp",
+        "Line": 887984,
+        "Call": "0C62                  AD2D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#2 [40020002h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 3,
+    "Location": "Luca",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lu/luca0100/luca0100.ebp",
+        "Line": 896329,
+        "Call": "57EA                  AD6A00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#3 [40020003h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 4,
+    "Location": "Luca",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/lc/lchb0100/lchb0100.ebp",
+      "Line": 668617
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nMerchant: O'aka. These shop calls set the event price to 100%; the donation tiers are applied at his Mushroom Rock shops.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lc/lchb0100/lchb0100.ebp",
+        "Line": 668635,
+        "Call": "0E3D                  AD2D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#4 [40020004h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 5,
+    "Location": "Luca",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lc/lchb0000/lchb0000.ebp",
+        "Line": 518194,
+        "Call": "8E48                  AD3300 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#5 [40020005h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 6,
+    "Location": "Mi'ihen Highroad",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mi'ihen Highroad\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mi/mihn0300/mihn0300.ebp",
+        "Line": 689037,
+        "Call": "8E8A                  AD8400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#6 [40020006h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 7,
+    "Location": "Mi'ihen Highroad",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mi/mihn0400/mihn0400.ebp",
+      "Line": 823752
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mi'ihen Highroad\nMerchant: O'aka. These shop calls set the event price to 100%; the donation tiers are applied at his Mushroom Rock shops.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mi/mihn0400/mihn0400.ebp",
+        "Line": 823761,
+        "Call": "2931                  AD5300 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#7 [40020007h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 8,
+    "Location": "Mushroom Rock",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+      "Line": 868581
+    },
+    "PricePercentages": [
+      70,
+      120,
+      150,
+      200
+    ],
+    "Note": "Location: Mushroom Rock\nMerchant: O'aka. Donation-based event prices (total gil lent): 0-100 gil = 200%; 101-1,000 = 150%; 1,001-10,000 = 120%; 10,001 or more = 70%. The same stock is used for every tier. These rates are selected by the event script, not separate shop records.\nEvent price settings: 120%, 150%, 200%, 70%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+        "Line": 868608,
+        "Call": "5927                  ADFF00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#8 [40020008h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+        "Line": 868611,
+        "Call": "5936                  ADFF00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#8 [40020008h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+        "Line": 868614,
+        "Call": "5945                  ADFF00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#8 [40020008h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+        "Line": 868617,
+        "Call": "5954                  ADFF00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#8 [40020008h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 9,
+    "Location": "Mushroom Rock",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+      "Line": 573750
+    },
+    "PricePercentages": [
+      70,
+      120,
+      150,
+      200
+    ],
+    "Note": "Location: Mushroom Rock\nMerchant: O'aka. Donation-based event prices (total gil lent): 0-100 gil = 200%; 101-1,000 = 150%; 1,001-10,000 = 120%; 10,001 or more = 70%. The same stock is used for every tier. These rates are selected by the event script, not separate shop records.\nEvent price settings: 120%, 150%, 200%, 70%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+        "Line": 573777,
+        "Call": "58F0                  AD1301 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#9 [40020009h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+        "Line": 573780,
+        "Call": "58FF                  AD1301 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#9 [40020009h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+        "Line": 573783,
+        "Call": "590E                  AD1301 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#9 [40020009h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+        "Line": 573786,
+        "Call": "591D                  AD1301 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#9 [40020009h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 10,
+    "Location": "Mushroom Rock",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0700/kino0700.ebp",
+      "Line": 719376
+    },
+    "PricePercentages": [
+      70,
+      120,
+      150,
+      200
+    ],
+    "Note": "Location: Mushroom Rock\nMerchant: O'aka. Donation-based event prices (total gil lent): 0-100 gil = 200%; 101-1,000 = 150%; 1,001-10,000 = 120%; 10,001 or more = 70%. The same stock is used for every tier. These rates are selected by the event script, not separate shop records.\nEvent price settings: 120%, 150%, 200%, 70%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0700/kino0700.ebp",
+        "Line": 719379,
+        "Call": "43C3                  ADBE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#10 [4002000Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0700/kino0700.ebp",
+        "Line": 719382,
+        "Call": "43D2                  ADBE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#10 [4002000Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0700/kino0700.ebp",
+        "Line": 719385,
+        "Call": "43E1                  ADBE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#10 [4002000Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0700/kino0700.ebp",
+        "Line": 719388,
+        "Call": "43F0                  ADBE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#10 [4002000Ah]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 11,
+    "Location": "Djose",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Djose\nUsed: Until the airship story scenes advance after defeating Yunalesca; then shop 39 is used.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/dj/djyt0200/djyt0200.ebp",
+        "Line": 749170,
+        "Call": "162C                  AD1900 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#11 [4002000Bh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 12,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [],
+    "Note": "Location: Moonflow\nEvent price settings: variable (script-controlled).",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0600/genk0600.ebp",
+        "Line": 128352,
+        "Call": "212B                  AD4800 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#12 [4002000Ch]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 13,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [],
+    "Note": "Location: Moonflow\nEvent price settings: variable (script-controlled).",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0600/genk0600.ebp",
+        "Line": 128457,
+        "Call": "2449                  AD4D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#13 [4002000Dh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 14,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [],
+    "Note": "Location: Moonflow\nEvent price settings: variable (script-controlled).",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0500/genk0500.ebp",
+        "Line": 269715,
+        "Call": "0D74                  AD1E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#14 [4002000Eh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 15,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [],
+    "Note": "Location: Moonflow\nEvent price settings: variable (script-controlled).",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0500/genk0500.ebp",
+        "Line": 269825,
+        "Call": "1095                  AD2400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#15 [4002000Fh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 16,
+    "Location": "Moonflow",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0400/genk0400.ebp",
+      "Line": 281399
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Moonflow\nMerchant: O'aka. These shop calls set the event price to 100%; the donation tiers are applied at his Mushroom Rock shops.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0400/genk0400.ebp",
+        "Line": 281430,
+        "Call": "1DCE                  AD3700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#16 [40020010h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 17,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Moonflow",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk1200/genk1200.ebp",
+        "Line": 862440,
+        "Call": "19E1                  AD2C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#17 [40020011h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 18,
+    "Location": "Guadosalam",
+    "Merchant": "O'aka'",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Guadosalam",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/gu/guad0200/guad0200.ebp",
+        "Line": 892606,
+        "Call": "053D                  AD0E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#18 [40020012h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 19,
+    "Location": "Guadosalam",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      150
+    ],
+    "Note": "Location: Guadosalam\nUsed: Until Yunalesca is defeated and the party returns to the airship.\nEvent price settings: 150%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/gu/guad0200/guad0200.ebp",
+        "Line": 893161,
+        "Call": "14B8                  AD1B00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#19 [40020013h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 20,
+    "Location": "Thunder Plains",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Thunder Plains\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ka/kami0100/kami0100.ebp",
+        "Line": 45253,
+        "Call": "3058                  ADA400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#20 [40020014h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ka/kami0100/kami0100.ebp",
+        "Line": 48365,
+        "Call": "88CC                  ADA400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#20 [40020014h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 21,
+    "Location": "Macalania Woods",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+      "Line": 384756
+    },
+    "PricePercentages": [
+      150,
+      200,
+      250
+    ],
+    "Note": "Location: Macalania Woods\nMerchant: O'aka. Macalania uses a separate price-choice setting: 150%, 200%, or 250%, rather than the donation tiers. The Lake Road conversation offers Too pricey / Just right / Too cheap; later events can reset this setting.\nEvent price settings: 150%, 200%, 250%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384804,
+        "Call": "1084                  AD3700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#21 [40020015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384807,
+        "Call": "1093                  AD3700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#21 [40020015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384810,
+        "Call": "10A2                  AD3700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#21 [40020015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384879,
+        "Call": "126A                  AD3700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#21 [40020015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384882,
+        "Call": "1279                  AD3700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#21 [40020015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384885,
+        "Call": "1288                  AD3700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#21 [40020015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384932,
+        "Call": "13D1                  AD3700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#21 [40020015h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 22,
+    "Location": "Lake Macalania",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Lake Macalania\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0100/maca0100.ebp",
+        "Line": 1162808,
+        "Call": "7236                  AD6F00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#22 [40020016h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 23,
+    "Location": "Lake Macalania",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0000/maca0000.ebp",
+      "Line": 940297
+    },
+    "PricePercentages": [
+      150,
+      200,
+      250
+    ],
+    "Note": "Location: Lake Macalania\nMerchant: O'aka. Macalania uses a separate price-choice setting: 150%, 200%, or 250%, rather than the donation tiers. The Lake Road conversation offers Too pricey / Just right / Too cheap; later events can reset this setting.\nEvent price settings: 150%, 200%, 250%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0000/maca0000.ebp",
+        "Line": 940442,
+        "Call": "2227                  AD4400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#23 [40020017h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0000/maca0000.ebp",
+        "Line": 940445,
+        "Call": "2236                  AD4400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#23 [40020017h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0000/maca0000.ebp",
+        "Line": 940448,
+        "Call": "2245                  AD4400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#23 [40020017h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 24,
+    "Location": "Macalania Temple",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0200/mcyt0200.ebp",
+      "Line": 605225
+    },
+    "PricePercentages": [
+      150,
+      200,
+      250
+    ],
+    "Note": "Location: Macalania Temple\nMerchant: O'aka. Macalania uses a separate price-choice setting: 150%, 200%, or 250%, rather than the donation tiers. The Lake Road conversation offers Too pricey / Just right / Too cheap; later events can reset this setting.\nEvent price settings: 150%, 200%, 250%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0200/mcyt0200.ebp",
+        "Line": 605270,
+        "Call": "3F89                  AD8C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#24 [40020018h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0200/mcyt0200.ebp",
+        "Line": 605273,
+        "Call": "3F98                  AD8C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#24 [40020018h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0200/mcyt0200.ebp",
+        "Line": 605276,
+        "Call": "3FA7                  AD8C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#24 [40020018h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 25,
+    "Location": "Macalania Temple",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0000/mcyt0000.ebp",
+      "Line": 237581
+    },
+    "PricePercentages": [
+      150,
+      200,
+      250
+    ],
+    "Note": "Location: Macalania Temple\nMerchant: O'aka. Macalania uses a separate price-choice setting: 150%, 200%, or 250%, rather than the donation tiers. The Lake Road conversation offers Too pricey / Just right / Too cheap; later events can reset this setting.\nEvent price settings: 150%, 200%, 250%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0000/mcyt0000.ebp",
+        "Line": 237607,
+        "Call": "22A4                  AD3E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#25 [40020019h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0000/mcyt0000.ebp",
+        "Line": 237610,
+        "Call": "22B3                  AD3E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#25 [40020019h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0000/mcyt0000.ebp",
+        "Line": 237613,
+        "Call": "22C2                  AD3E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#25 [40020019h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0000/mcyt0000.ebp",
+        "Line": 237652,
+        "Call": "23C4                  AD3E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#25 [40020019h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0000/mcyt0000.ebp",
+        "Line": 237655,
+        "Call": "23D3                  AD3E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#25 [40020019h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0000/mcyt0000.ebp",
+        "Line": 237658,
+        "Call": "23E2                  AD3E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#25 [40020019h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 26,
+    "Location": "Airship",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      110
+    ],
+    "Note": "Location: Airship\nUsed: Until Yunalesca is defeated and the party returns to the airship.\nEvent price settings: 110%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 248553,
+        "Call": "3451                  AD4F00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#26 [4002001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 248739,
+        "Call": "392D                  AD4F00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#26 [4002001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249351,
+        "Call": "4A9B                  AD4F00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#26 [4002001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249438,
+        "Call": "4D02                  AD4F00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#26 [4002001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249662,
+        "Call": "52FA                  AD4F00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#26 [4002001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249825,
+        "Call": "5724                  AD4F00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#26 [4002001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0000/hiku0000.ebp",
+        "Line": 1041486,
+        "Call": "35BB                  AD6C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#26 [4002001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0000/hiku0000.ebp",
+        "Line": 1041728,
+        "Call": "3C4D                  AD6C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#26 [4002001Ah]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 27,
+    "Location": "Bevelle",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Bevelle",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/st/stbv0000/stbv0000.ebp",
+        "Line": 1111216,
+        "Call": "27C5                  AD2200 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#27 [4002001Bh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 28,
+    "Location": "Bevelle",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/st/stbv0100/stbv0100.ebp",
+      "Line": 1370236
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Bevelle\nMerchant: O'aka. These shop calls set the event price to 100%; the donation tiers are applied at his Mushroom Rock shops.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/st/stbv0100/stbv0100.ebp",
+        "Line": 1370261,
+        "Call": "EDD0                  AD2101 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#28 [4002001Ch]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/st/stbv0100/stbv0100.ebp",
+        "Line": 1370311,
+        "Call": "EF75                  AD2101 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#28 [4002001Ch]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 29,
+    "Location": "Calm Lands",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Calm Lands",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0000/nagi0000.ebp",
+        "Line": 525965,
+        "Call": "DA2C                  ADB101 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#29 [4002001Dh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 30,
+    "Location": "Calm Lands",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Calm Lands\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0000/nagi0000.ebp",
+        "Line": 545103,
+        "Call": "32C04                  ADCD01 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#30 [4002001Eh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 31,
+    "Location": "Mt. Gagazet",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mt. Gagazet\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mt/mtgz0000/mtgz0000.ebp",
+        "Line": 64984,
+        "Call": "38A9                  AD8300 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#31 [4002001Fh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 32,
+    "Location": "Mt. Gagazet",
+    "Merchant": "Wantz",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mt/mtgz0100/mtgz0100.ebp",
+      "Line": 213363
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mt. Gagazet\nMerchant: Wantz, trading under O'aka's name. These shop calls set the event price to 100%; they do not use the donation tiers.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mt/mtgz0100/mtgz0100.ebp",
+        "Line": 213390,
+        "Call": "38AC                  AD5E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#32 [40020020h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 33,
+    "Location": "Macalania Woods",
+    "Merchant": "Wantz",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0000/mcfr0000.ebp",
+      "Line": 1074927
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Macalania Woods\nMerchant: Wantz, trading under O'aka's name. These shop calls set the event price to 100%; they do not use the donation tiers.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0000/mcfr0000.ebp",
+        "Line": 1074953,
+        "Call": "4623                  ADBB00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#33 [40020021h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0000/mcfr0000.ebp",
+        "Line": 1074995,
+        "Call": "472B                  ADBB00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#33 [40020021h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 34,
+    "Location": "Besaid Village",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Besaid Village\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/bs/bsvr0600/bsvr0600.ebp",
+        "Line": 939044,
+        "Call": "D799                  AD2100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#34 [40020022h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 36,
+    "Location": "Luca",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lu/luca0100/luca0100.ebp",
+        "Line": 896326,
+        "Call": "57DB                  AD6900 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#36 [40020024h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 37,
+    "Location": "Luca",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lc/lchb0000/lchb0000.ebp",
+        "Line": 518191,
+        "Call": "8E39                  AD3200 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#37 [40020025h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 38,
+    "Location": "Mi'ihen Highroad",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mi'ihen Highroad\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mi/mihn0300/mihn0300.ebp",
+        "Line": 689045,
+        "Call": "8EB7                  AD8500 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#38 [40020026h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 39,
+    "Location": "Djose",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Djose\nUsed: After the airship story scenes advance following the defeat of Yunalesca.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/dj/djyt0200/djyt0200.ebp",
+        "Line": 749167,
+        "Call": "161D                  AD1800 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#39 [40020027h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 40,
+    "Location": "Guadosalam",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      150
+    ],
+    "Note": "Location: Guadosalam\nUsed: After Yunalesca is defeated and the party returns to the airship.\nEvent price settings: 150%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/gu/guad0200/guad0200.ebp",
+        "Line": 893164,
+        "Call": "14C7                  AD1C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#40 [40020028h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 41,
+    "Location": "Thunder Plains",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Thunder Plains\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ka/kami0100/kami0100.ebp",
+        "Line": 48368,
+        "Call": "88DB                  ADB000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#41 [40020029h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 42,
+    "Location": "Lake Macalania",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Lake Macalania\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0100/maca0100.ebp",
+        "Line": 1162811,
+        "Call": "7245                  AD7000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#42 [4002002Ah]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 43,
+    "Location": "Airship",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100,
+      110
+    ],
+    "Note": "Location: Airship\nUsed: After Yunalesca is defeated and the party returns to the airship.\nEvent price settings: 100%, 110%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 248570,
+        "Call": "34AD                  AD5100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#43 [4002002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 248756,
+        "Call": "3989                  AD5100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#43 [4002002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249368,
+        "Call": "4AF7                  AD5100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#43 [4002002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249455,
+        "Call": "4D5E                  AD5100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#43 [4002002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249679,
+        "Call": "5356                  AD5100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#43 [4002002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249842,
+        "Call": "5780                  AD5100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#43 [4002002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0000/hiku0000.ebp",
+        "Line": 1041503,
+        "Call": "3617                  AD6E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#43 [4002002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0000/hiku0000.ebp",
+        "Line": 1041745,
+        "Call": "3CA9                  AD6E00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#43 [4002002Bh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 44,
+    "Location": "Calm Lands",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Calm Lands\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0000/nagi0000.ebp",
+        "Line": 545111,
+        "Call": "32C31                  ADCE01 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#44 [4002002Ch]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 45,
+    "Location": "Monster Arena / Mt. Gagazet",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Monster Arena / Mt. Gagazet\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0700/nagi0700.ebp",
+        "Line": 17457,
+        "Call": "107FE                  AD5100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#45 [4002002Dh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0700/nagi0700.ebp",
+        "Line": 17502,
+        "Call": "1091B                  AD5100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#45 [4002002Dh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mt/mtgz0000/mtgz0000.ebp",
+        "Line": 65021,
+        "Call": "39A2                  AD8500 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#45 [4002002Dh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Items",
+    "Id": 46,
+    "Location": "Monster Arena",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Monster Arena\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0700/nagi0700.ebp",
+        "Line": 17538,
+        "Call": "109F9                  AD5200 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=ItemShop#46 [4002002Eh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 0,
+    "Location": "Besaid Village",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Besaid Village\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/bs/bsvr0600/bsvr0600.ebp",
+        "Line": 939029,
+        "Call": "D744                  AD1F00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#0 [40040000h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 1,
+    "Location": "Kilika",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Kilika\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/pt/ptkl0200/ptkl0200.ebp",
+        "Line": 58901,
+        "Call": "3AEE                  AD3000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#1 [40040001h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 3,
+    "Location": "Luca",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lu/luca0100/luca0100.ebp",
+        "Line": 896313,
+        "Call": "5799                  AD6800 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#3 [40040003h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 4,
+    "Location": "Luca",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/lc/lchb0100/lchb0100.ebp",
+      "Line": 668617
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nMerchant: O'aka. These shop calls set the event price to 100%; the donation tiers are applied at his Mushroom Rock shops.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lc/lchb0100/lchb0100.ebp",
+        "Line": 668627,
+        "Call": "0E10                  AD2C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#4 [40040004h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 5,
+    "Location": "Luca",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lc/lchb0000/lchb0000.ebp",
+        "Line": 518250,
+        "Call": "8FBD                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#5 [40040005h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 6,
+    "Location": "Mi'ihen Highroad",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mi'ihen Highroad\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mi/mihn0300/mihn0300.ebp",
+        "Line": 689020,
+        "Call": "8E26                  AD8100 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#6 [40040006h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 8,
+    "Location": "Mushroom Rock",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+      "Line": 868581
+    },
+    "PricePercentages": [
+      70,
+      120,
+      150,
+      200
+    ],
+    "Note": "Location: Mushroom Rock\nMerchant: O'aka. Donation-based event prices (total gil lent): 0-100 gil = 200%; 101-1,000 = 150%; 1,001-10,000 = 120%; 10,001 or more = 70%. The same stock is used for every tier. These rates are selected by the event script, not separate shop records.\nEvent price settings: 120%, 150%, 200%, 70%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+        "Line": 868584,
+        "Call": "58A8                  ADFE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#8 [40040008h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+        "Line": 868587,
+        "Call": "58B7                  ADFE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#8 [40040008h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+        "Line": 868590,
+        "Call": "58C6                  ADFE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#8 [40040008h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0000/kino0000.ebp",
+        "Line": 868593,
+        "Call": "58D5                  ADFE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#8 [40040008h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 9,
+    "Location": "Mushroom Rock",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+      "Line": 573750
+    },
+    "PricePercentages": [
+      70,
+      120,
+      150,
+      200
+    ],
+    "Note": "Location: Mushroom Rock\nMerchant: O'aka. Donation-based event prices (total gil lent): 0-100 gil = 200%; 101-1,000 = 150%; 1,001-10,000 = 120%; 10,001 or more = 70%. The same stock is used for every tier. These rates are selected by the event script, not separate shop records.\nEvent price settings: 120%, 150%, 200%, 70%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+        "Line": 573753,
+        "Call": "5871                  AD1201 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#9 [40040009h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+        "Line": 573756,
+        "Call": "5880                  AD1201 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#9 [40040009h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+        "Line": 573759,
+        "Call": "588F                  AD1201 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#9 [40040009h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ki/kino0200/kino0200.ebp",
+        "Line": 573762,
+        "Call": "589E                  AD1201 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#9 [40040009h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 11,
+    "Location": "Djose",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Djose\nUsed: Until the airship story scenes advance after defeating Yunalesca; then shop 39 is used.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/dj/djyt0200/djyt0200.ebp",
+        "Line": 749160,
+        "Call": "15F2                  AD1700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#11 [4004000Bh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 12,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [],
+    "Note": "Location: Moonflow\nEvent price settings: variable (script-controlled).",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0600/genk0600.ebp",
+        "Line": 128323,
+        "Call": "204F                  AD4700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#12 [4004000Ch]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 13,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [],
+    "Note": "Location: Moonflow\nEvent price settings: variable (script-controlled).",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0600/genk0600.ebp",
+        "Line": 128433,
+        "Call": "23A0                  AD4C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#13 [4004000Dh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 14,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [],
+    "Note": "Location: Moonflow\nEvent price settings: variable (script-controlled).",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0500/genk0500.ebp",
+        "Line": 269695,
+        "Call": "0CE9                  AD1D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#14 [4004000Eh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 15,
+    "Location": "Moonflow",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [],
+    "Note": "Location: Moonflow\nEvent price settings: variable (script-controlled).",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0500/genk0500.ebp",
+        "Line": 269805,
+        "Call": "100A                  AD2300 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#15 [4004000Fh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 16,
+    "Location": "Moonflow",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0400/genk0400.ebp",
+      "Line": 281399
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Moonflow\nMerchant: O'aka. These shop calls set the event price to 100%; the donation tiers are applied at his Mushroom Rock shops.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ge/genk0400/genk0400.ebp",
+        "Line": 281424,
+        "Call": "1DAD                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#16 [40040010h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 18,
+    "Location": "Guadosalam",
+    "Merchant": "O'aka'",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Guadosalam",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/gu/guad0200/guad0200.ebp",
+        "Line": 892600,
+        "Call": "051C                  AD0D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#18 [40040012h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 19,
+    "Location": "Guadosalam",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      150
+    ],
+    "Note": "Location: Guadosalam\nUsed: Until Yunalesca is defeated and the party returns to the airship.\nEvent price settings: 150%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/gu/guad0200/guad0200.ebp",
+        "Line": 893151,
+        "Call": "147E                  AD1900 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#19 [40040013h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 20,
+    "Location": "Thunder Plains",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Thunder Plains\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ka/kami0100/kami0100.ebp",
+        "Line": 48353,
+        "Call": "8886                  ADAE00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#20 [40040014h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 21,
+    "Location": "Macalania Woods",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+      "Line": 384756
+    },
+    "PricePercentages": [
+      150,
+      200,
+      250
+    ],
+    "Note": "Location: Macalania Woods\nMerchant: O'aka. Macalania uses a separate price-choice setting: 150%, 200%, or 250%, rather than the donation tiers. The Lake Road conversation offers Too pricey / Just right / Too cheap; later events can reset this setting.\nEvent price settings: 150%, 200%, 250%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384784,
+        "Call": "1017                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#21 [40040015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384787,
+        "Call": "1026                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#21 [40040015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384790,
+        "Call": "1035                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#21 [40040015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384859,
+        "Call": "11FD                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#21 [40040015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384862,
+        "Call": "120C                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#21 [40040015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384865,
+        "Call": "121B                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#21 [40040015h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0400/mcfr0400.ebp",
+        "Line": 384929,
+        "Call": "13C2                  AD3600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#21 [40040015h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 22,
+    "Location": "Lake Macalania",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Lake Macalania\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0100/maca0100.ebp",
+        "Line": 1162798,
+        "Call": "71FC                  AD6C00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#22 [40040016h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 23,
+    "Location": "Lake Macalania",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0000/maca0000.ebp",
+      "Line": 940297
+    },
+    "PricePercentages": [
+      150,
+      200,
+      250
+    ],
+    "Note": "Location: Lake Macalania\nMerchant: O'aka. Macalania uses a separate price-choice setting: 150%, 200%, or 250%, rather than the donation tiers. The Lake Road conversation offers Too pricey / Just right / Too cheap; later events can reset this setting.\nEvent price settings: 150%, 200%, 250%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0000/maca0000.ebp",
+        "Line": 940424,
+        "Call": "21C6                  AD4300 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#23 [40040017h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0000/maca0000.ebp",
+        "Line": 940427,
+        "Call": "21D5                  AD4300 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#23 [40040017h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0000/maca0000.ebp",
+        "Line": 940430,
+        "Call": "21E4                  AD4300 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#23 [40040017h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 24,
+    "Location": "Macalania Temple",
+    "Merchant": "O'aka",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0200/mcyt0200.ebp",
+      "Line": 605225
+    },
+    "PricePercentages": [
+      150,
+      200,
+      250
+    ],
+    "Note": "Location: Macalania Temple\nMerchant: O'aka. Macalania uses a separate price-choice setting: 150%, 200%, or 250%, rather than the donation tiers. The Lake Road conversation offers Too pricey / Just right / Too cheap; later events can reset this setting.\nEvent price settings: 150%, 200%, 250%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0200/mcyt0200.ebp",
+        "Line": 605252,
+        "Call": "3F28                  AD8B00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#24 [40040018h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0200/mcyt0200.ebp",
+        "Line": 605255,
+        "Call": "3F37                  AD8B00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#24 [40040018h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcyt0200/mcyt0200.ebp",
+        "Line": 605258,
+        "Call": "3F46                  AD8B00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#24 [40040018h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 26,
+    "Location": "Airship",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      110
+    ],
+    "Note": "Location: Airship\nUsed: Until Yunalesca is defeated and the party returns to the airship.\nEvent price settings: 110%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 248547,
+        "Call": "3430                  AD4D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#26 [4004001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 248733,
+        "Call": "390C                  AD4D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#26 [4004001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249345,
+        "Call": "4A7A                  AD4D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#26 [4004001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249432,
+        "Call": "4CE1                  AD4D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#26 [4004001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249656,
+        "Call": "52D9                  AD4D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#26 [4004001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249819,
+        "Call": "5703                  AD4D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#26 [4004001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0000/hiku0000.ebp",
+        "Line": 1041480,
+        "Call": "359A                  AD6B00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#26 [4004001Ah]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0000/hiku0000.ebp",
+        "Line": 1041722,
+        "Call": "3C2C                  AD6B00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#26 [4004001Ah]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 29,
+    "Location": "Calm Lands",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Calm Lands",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0000/nagi0000.ebp",
+        "Line": 525957,
+        "Call": "D9FF                  ADB001 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#29 [4004001Dh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 30,
+    "Location": "Calm Lands",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Calm Lands\nUsed: Until Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0000/nagi0000.ebp",
+        "Line": 545086,
+        "Call": "32BA0                  ADCB01 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#30 [4004001Eh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 31,
+    "Location": "Mt. Gagazet",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mt. Gagazet\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mt/mtgz0000/mtgz0000.ebp",
+        "Line": 64978,
+        "Call": "3888                  AD8200 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#31 [4004001Fh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 32,
+    "Location": "Mt. Gagazet",
+    "Merchant": "Wantz",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mt/mtgz0100/mtgz0100.ebp",
+      "Line": 213363
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mt. Gagazet\nMerchant: Wantz, trading under O'aka's name. These shop calls set the event price to 100%; they do not use the donation tiers.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mt/mtgz0100/mtgz0100.ebp",
+        "Line": 213387,
+        "Call": "389D                  AD5D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#32 [40040020h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 33,
+    "Location": "Macalania Woods",
+    "Merchant": "Wantz",
+    "MerchantEvidence": {
+      "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0000/mcfr0000.ebp",
+      "Line": 1074927
+    },
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Macalania Woods\nMerchant: Wantz, trading under O'aka's name. These shop calls set the event price to 100%; they do not use the donation tiers.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0000/mcfr0000.ebp",
+        "Line": 1074961,
+        "Call": "4650                  ADBC00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#33 [40040021h]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mc/mcfr0000/mcfr0000.ebp",
+        "Line": 1075003,
+        "Call": "4758                  ADBC00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#33 [40040021h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 34,
+    "Location": "Besaid Village",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Besaid Village\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/bs/bsvr0600/bsvr0600.ebp",
+        "Line": 939032,
+        "Call": "D753                  AD2000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#34 [40040022h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 35,
+    "Location": "Kilika",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Kilika\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/pt/ptkl0600/ptkl0600.ebp",
+        "Line": 751449,
+        "Call": "4F27                  AD1200 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#35 [40040023h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 36,
+    "Location": "Luca",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lu/luca0100/luca0100.ebp",
+        "Line": 896310,
+        "Call": "578A                  AD6700 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#36 [40040024h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 37,
+    "Location": "Luca",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Luca\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/lc/lchb0000/lchb0000.ebp",
+        "Line": 518247,
+        "Call": "8FAE                  AD3500 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#37 [40040025h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 38,
+    "Location": "Mi'ihen Highroad",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mi'ihen Highroad\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mi/mihn0300/mihn0300.ebp",
+        "Line": 689028,
+        "Call": "8E53                  AD8200 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#38 [40040026h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 39,
+    "Location": "Djose",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Djose\nUsed: After the airship story scenes advance following the defeat of Yunalesca.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/dj/djyt0200/djyt0200.ebp",
+        "Line": 749157,
+        "Call": "15E3                  AD1600 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#39 [40040027h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 40,
+    "Location": "Guadosalam",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      150
+    ],
+    "Note": "Location: Guadosalam\nUsed: After Yunalesca is defeated and the party returns to the airship.\nEvent price settings: 150%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/gu/guad0200/guad0200.ebp",
+        "Line": 893154,
+        "Call": "148D                  AD1A00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#40 [40040028h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 41,
+    "Location": "Thunder Plains",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Thunder Plains\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ka/kami0100/kami0100.ebp",
+        "Line": 48356,
+        "Call": "8895                  ADAF00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#41 [40040029h]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 42,
+    "Location": "Lake Macalania",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Lake Macalania\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/ma/maca0100/maca0100.ebp",
+        "Line": 1162801,
+        "Call": "720B                  AD6D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#42 [4004002Ah]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 43,
+    "Location": "Airship",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100,
+      110
+    ],
+    "Note": "Location: Airship\nUsed: After Yunalesca is defeated and the party returns to the airship.\nEvent price settings: 100%, 110%.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 248564,
+        "Call": "348C                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#43 [4004002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 248750,
+        "Call": "3968                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#43 [4004002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249362,
+        "Call": "4AD6                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#43 [4004002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249449,
+        "Call": "4D3D                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#43 [4004002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249673,
+        "Call": "5335                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#43 [4004002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0500/hiku0500.ebp",
+        "Line": 249836,
+        "Call": "575F                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#43 [4004002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0000/hiku0000.ebp",
+        "Line": 1041497,
+        "Call": "35F6                  AD6D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#43 [4004002Bh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/hi/hiku0000/hiku0000.ebp",
+        "Line": 1041739,
+        "Call": "3C88                  AD6D00 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#43 [4004002Bh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 44,
+    "Location": "Calm Lands",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Calm Lands\nUsed: After Yunalesca is defeated and the party returns to the airship.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0000/nagi0000.ebp",
+        "Line": 545094,
+        "Call": "32BCD                  ADCC01 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#44 [4004002Ch]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 45,
+    "Location": "Mt. Gagazet",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Mt. Gagazet\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/mt/mtgz0000/mtgz0000.ebp",
+        "Line": 65015,
+        "Call": "3981                  AD8400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#45 [4004002Dh]);"
+      }
+    ]
+  },
+  {
+    "Kind": "Equipment",
+    "Id": 46,
+    "Location": "Monster Arena / Zanarkand",
+    "Merchant": "",
+    "MerchantEvidence": null,
+    "PricePercentages": [
+      100
+    ],
+    "Note": "Location: Monster Arena / Zanarkand\nUsed: Depends on the event state; a specific story milestone has not been identified.",
+    "Sources": [
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0700/nagi0700.ebp",
+        "Line": 17451,
+        "Call": "107DA                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#46 [4004002Eh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0700/nagi0700.ebp",
+        "Line": 17494,
+        "Call": "108EE                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#46 [4004002Eh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/na/nagi0700/nagi0700.ebp",
+        "Line": 17530,
+        "Call": "109CC                  AD5000 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#46 [4004002Eh]);"
+      },
+      {
+        "File": "ffx_ps2/ffx/master/jppc/event/obj/te/test22/test22.ebp",
+        "Line": 1305232,
+        "Call": "012B                  AD0400 D81D40                                    call SgEvent.showModularMenu [401Dh](menu=WeaponShop#46 [4004002Eh]);"
+      }
+    ]
+  }
+]

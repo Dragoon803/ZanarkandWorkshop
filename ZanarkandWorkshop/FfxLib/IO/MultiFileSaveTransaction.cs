@@ -87,14 +87,18 @@ public static class MultiFileSaveTransaction
                     }
                     catch (Exception rollbackError)
                     {
-                        rollbackErrors.Add(new IOException($"Could not restore '{file.Path}'.", rollbackError));
+                        file.PreserveRollback = file.OriginalExisted;
+                        string recovery = file.OriginalExisted
+                            ? $"The pre-save backup is retained at '{file.RollbackPath}'. Restore it to '{file.Path}' after resolving the file access problem."
+                            : $"'{file.Path}' did not exist before this operation. Remove this newly created file after resolving the file access problem; there is no original backup.";
+                        rollbackErrors.Add(new IOException($"Could not restore '{file.Path}'. {recovery}", rollbackError));
                     }
                 }
 
                 if (rollbackErrors.Count != 0)
                     throw new AggregateException(
                         "The file transaction failed and automatic rollback was incomplete. " +
-                        "Use Recovery before continuing to edit this project.",
+                        "Resolve the recovery steps below before continuing to edit this project.",
                         new[] { installError }.Concat(rollbackErrors));
 
                 throw new IOException(
@@ -107,7 +111,7 @@ public static class MultiFileSaveTransaction
             foreach (FileState file in files)
             {
                 TryDelete(file.StagedPath);
-                TryDelete(file.RollbackPath);
+                if (!file.PreserveRollback) TryDelete(file.RollbackPath);
             }
         }
     }
@@ -133,5 +137,6 @@ public static class MultiFileSaveTransaction
         public bool OriginalExisted { get; set; }
         public byte[] OriginalBytes { get; set; } = [];
         public bool Installed { get; set; }
+        public bool PreserveRollback { get; set; }
     }
 }

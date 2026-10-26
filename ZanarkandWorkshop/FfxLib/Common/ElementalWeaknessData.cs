@@ -1,15 +1,47 @@
 ﻿using FFXProjectEditor.FfxLib.Dictionaries;
 using FFXProjectEditor.Utils;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using Xe.BinaryMapper;
 
 namespace FFXProjectEditor.FfxLib.Common
 {
-    public class ElementalWeaknessData
+    public class ElementalWeaknessData : INotifyPropertyChanged
     {
-        [Data] public Element_Flags Absorb { get; set; }
-        [Data] public Element_Flags Immune { get; set; }
-        [Data] public Element_Flags Resist { get; set; }
-        [Data] public Element_Flags Weak { get; set; }
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        // Keep the serialized flag groups in their original order.
+        private Element_Flags _absorb;
+        [Data] public Element_Flags Absorb
+        {
+            get => _absorb;
+            set => SetValue(ref _absorb, value);
+        }
+        private Element_Flags _immune;
+        [Data] public Element_Flags Immune
+        {
+            get => _immune;
+            set => SetValue(ref _immune, value);
+        }
+        private Element_Flags _resist;
+        [Data] public Element_Flags Resist
+        {
+            get => _resist;
+            set => SetValue(ref _resist, value);
+        }
+        private Element_Flags _weak;
+        [Data] public Element_Flags Weak
+        {
+            get => _weak;
+            set => SetValue(ref _weak, value);
+        }
+
+        private void SetValue(ref Element_Flags field, Element_Flags value, [CallerMemberName] string? propertyName = null)
+        {
+            if (field == value) return;
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
 
         public bool AbsorbFire
         {

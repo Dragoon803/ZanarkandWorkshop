@@ -23,6 +23,14 @@ public partial class KernelCommands_Control : UserControl, IProjectEditorSave, I
         DataModel = new KernelCommands_DataModel(commandFileType);
         this.DataContext = DataModel;
         InitializeComponent();
+        EditorTitleText.Text = commandFileType switch
+        {
+            CommandFile_enum.Command => "Player & Aeon Commands Editor",
+            CommandFile_enum.Item => "Item Editor",
+            CommandFile_enum.MonMagic1 => "Standard Monster Commands Editor",
+            CommandFile_enum.MonMagic2 => "Boss Commands Editor",
+            _ => "Command Editor"
+        };
         SetIdentityColumnsReadOnly();
         DGrid.AddHandler(TextBox.TextChangedEvent, DGrid_TextChanged, RoutingStrategies.Bubble);
         DGrid.AddHandler(InputElement.LostFocusEvent, DGrid_EditorCompleted, RoutingStrategies.Bubble);
@@ -96,7 +104,11 @@ public partial class KernelCommands_Control : UserControl, IProjectEditorSave, I
 
         Dispatcher.UIThread.Post(() =>
         {
-            DGrid.CommitEdit(DataGridEditingUnit.Cell, true);
+            // The editor that raised LostFocus has already completed its own
+            // DataGrid transaction. Do not call CommitEdit here: by the time
+            // this queued callback runs, another cell may have gained focus,
+            // and committing the current cell would immediately close that
+            // newly opened text editor.
             DataModel.RefreshDirtyState();
         }, DispatcherPriority.Background);
     }

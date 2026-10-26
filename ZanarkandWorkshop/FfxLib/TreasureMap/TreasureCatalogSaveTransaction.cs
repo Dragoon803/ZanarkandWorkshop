@@ -9,7 +9,7 @@ public static class TreasureCatalogWriter
 {
     public static byte[] Write(TreasureCatalog source, IEnumerable<TreasureRecord> records)
     {
-        byte[] output = File.ReadAllBytes(source.Path);
+        byte[] output = (byte[])source.OriginalBytes.Clone();
         TreasureRecord[] edited = records.OrderBy(record => record.Id).ToArray();
         if (edited.Length != source.Records.Count)
             throw new InvalidDataException("The treasure record count cannot be changed.");
@@ -35,7 +35,7 @@ public static class TreasureCatalogValidator
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(output);
-        byte[] original = File.ReadAllBytes(source.Path);
+        byte[] original = source.OriginalBytes;
         if (output.Length != original.Length)
             throw new InvalidDataException("The staged treasure catalog changed file length.");
         if (!output.AsSpan(0, TreasureCatalog.HeaderLength).SequenceEqual(
@@ -50,6 +50,8 @@ public static class TreasureCatalogSaveTransaction
 {
     public static TreasureCatalog Save(TreasureCatalog source, byte[] output)
     {
+        if (!File.ReadAllBytes(source.Path).SequenceEqual(source.OriginalBytes))
+            throw new IOException("takara.bin changed outside the editor. Reopen before saving; no external edits were overwritten.");
         TreasureCatalogValidator.ValidateOutput(source, output);
         string temporary = source.Path + ".zwtmp";
         try

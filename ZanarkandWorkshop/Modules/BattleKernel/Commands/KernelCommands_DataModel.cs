@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using FFXProjectEditor.Converters;
 using FFXProjectEditor.FfxLib.Ability;
 using FFXProjectEditor.FfxLib.Memory;
@@ -42,6 +42,7 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
         [ObservableProperty] public bool showExtra = false;
         [ObservableProperty] public bool showItemPreview = false;
         [ObservableProperty] public string recoveryStatus = "";
+        [ObservableProperty] private string historyStatus = "";
         [ObservableProperty] public string filterText = "";
         [ObservableProperty] public KernelCommands_Wrapper? selectedCommand;
         [ObservableProperty] public bool isDirty;
@@ -61,9 +62,9 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
         public bool CanRedo => _redoHistory.Count > 0;
         public bool CanUndoAll => IsDirty;
 
-        public List<string> CharacterOptions => new Character_Converter().Options.Values.ToList();
-        public List<string> HitCalcTypeOptions => new HitCalcType_Converter().Options.Values.ToList();
-        public List<string> DamageFormulaOptions => new DamageFormula_Converter().Options.Values.ToList();
+        public List<string> CharacterOptions => new Character_Converter().Options.OrderBy(p => p.Value.StartsWith("None") ? 0 : 1).ThenBy(p => p.Value, System.StringComparer.CurrentCultureIgnoreCase).Select(p => p.Value).ToList();
+        public List<string> HitCalcTypeOptions => new HitCalcType_Converter().Options.OrderBy(p => p.Value.StartsWith("None") ? 0 : 1).ThenBy(p => p.Value, System.StringComparer.CurrentCultureIgnoreCase).Select(p => p.Value).ToList();
+        public List<string> DamageFormulaOptions => new DamageFormula_Converter().Options.OrderBy(p => p.Value.StartsWith("None") ? 0 : 1).ThenBy(p => p.Value, System.StringComparer.CurrentCultureIgnoreCase).Select(p => p.Value).ToList();
 
         public bool IsExtraEnabled => HasExtraInfo();
         public bool IsItemPreviewEnabled => CommandFileType == CommandFile_enum.Item;
@@ -109,8 +110,13 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
             LoadCommandsFromBytes(byteFile, true);
         }
 
+        private byte[] _sourceBytes = [];
+        private byte[] _diskBytes = [];
+
         private void LoadCommandsFromBytes(byte[] byteFile, bool resetBaseline)
         {
+            _sourceBytes = byteFile.ToArray();
+            if (resetBaseline) _diskBytes = byteFile.ToArray();
             int? selectedIndex = SelectedCommand?.Index;
             CommandsList = Ability_Command.ReadList(byteFile, HasExtraInfo());
 
@@ -133,6 +139,7 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
             if (resetBaseline)
             {
                 _undoHistory.Clear();
+        HistoryStatus = "";
                 _redoHistory.Clear();
             }
             NotifyHistoryState();
@@ -229,10 +236,15 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
             string path = GetFilePath();
             byte[] rebuilt = BuildFile();
             _ = Ability_Command.ReadList(rebuilt, HasExtraInfo());
+            if (!File.ReadAllBytes(path).SequenceEqual(_diskBytes))
+                throw new IOException("This command file changed outside the editor. Reopen before saving; no external edits were overwritten.");
             File.WriteAllBytes(path, rebuilt);
+            _diskBytes = rebuilt.ToArray();
+            _sourceBytes = rebuilt.ToArray();
             _baselineFile = rebuilt.ToArray();
             _historyState = rebuilt.ToArray();
             _undoHistory.Clear();
+        HistoryStatus = "";
             _redoHistory.Clear();
             IsDirty = false;
             NotifyHistoryState();
@@ -251,7 +263,9 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
                 CommandFile_enum.MonMagic2 => "monmagic2.bin",
                 _ => throw new InvalidOperationException("Command file type is not selected.")
             };
-            File.WriteAllBytes(Path.Combine(masterPath, "new_uspc", "battle", "kernel", fileName), rebuilt);
+            string target = Path.Combine(masterPath, "new_uspc", "battle", "kernel", fileName);
+            FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(GetFilePath(), target, _diskBytes);
+            File.WriteAllBytes(target, rebuilt);
         }
 
         public void RestoreOriginalAndSave(string originalPath)
@@ -306,7 +320,7 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
 
             bool hasExtraInfo = HasExtraInfo();
 
-            return Ability_Command.WriteList(commandList, hasExtraInfo);
+            return Ability_Command.WriteList(commandList, hasExtraInfo, _sourceBytes);
         }
 
         private void CommandChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -344,7 +358,7 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
             CommandHistoryEntry entry = _undoHistory.Pop();
             _redoHistory.Push(entry);
             RestoreHistory(entry.Before, entry.CommandIndex);
-            RecoveryStatus = $"Undid: {entry.Description}.";
+            HistoryStatus = $"Undid: {entry.Description}.";
         }
 
         public void Redo()
@@ -353,7 +367,7 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
             CommandHistoryEntry entry = _redoHistory.Pop();
             _undoHistory.Push(entry);
             RestoreHistory(entry.After, entry.CommandIndex);
-            RecoveryStatus = $"Redid: {entry.Description}.";
+            HistoryStatus = $"Redid: {entry.Description}.";
         }
 
         public void UndoAll()
@@ -371,7 +385,7 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
 
             RestoreHistory(_baselineFile, null);
             NotifyHistoryState();
-            RecoveryStatus = $"Undid all: {count} command change{(count == 1 ? "" : "s")} since the last save.";
+            HistoryStatus = $"Undid all: {count} command change{(count == 1 ? "" : "s")} since the last save.";
         }
 
         private void RestoreHistory(byte[] snapshot, int? commandIndex)
@@ -478,10 +492,10 @@ namespace FFXProjectEditor.Modules.BattleKernel.Commands
 
         public string GetEditorName() => CommandFileType switch
         {
-            CommandFile_enum.Command => "Player & Aeon Commands",
+            CommandFile_enum.Command => "Player & Aeon Commands Editor",
             CommandFile_enum.Item => "Items",
-            CommandFile_enum.MonMagic1 => "Standard Monster Commands",
-            CommandFile_enum.MonMagic2 => "Boss Commands",
+            CommandFile_enum.MonMagic1 => "Standard Monster Commands Editor",
+            CommandFile_enum.MonMagic2 => "Boss Commands Editor",
             _ => "Kernel editor"
         };
 

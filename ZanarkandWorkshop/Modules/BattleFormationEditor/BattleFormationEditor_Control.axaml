@@ -6,181 +6,302 @@
              mc:Ignorable="d"
              d:DesignWidth="1400" d:DesignHeight="800"
              x:Class="FFXProjectEditor.Modules.BattleFormationEditor.BattleFormationEditor_Control">
+  <UserControl.Resources>
+    <local:CameraCoordinateConverter x:Key="CameraCoordinateConverter"/>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="NumericUpDown.cameraCoordinate">
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="NumericUpDown.cameraCoordinate DataValidationErrors">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"/>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector=".compactLower TextBlock"><Setter Property="FontSize" Value="13"/></Style>
+    <Style Selector=".compactLower TextBox"><Setter Property="FontSize" Value="13"/></Style>
+    <Style Selector=".compactLower Button"><Setter Property="FontSize" Value="13"/></Style>
+    <Style Selector=".utilityDock TabItem"><Setter Property="FontSize" Value="16"/><Setter Property="Padding" Value="10,4"/></Style>
+  </UserControl.Styles>
+  <DockPanel LastChildFill="True">
+    <Border DockPanel.Dock="Top" Padding="16,10" BorderBrush="#555555" BorderThickness="0,0,0,1">
+      <TextBlock Text="Battle Formation Editor" FontSize="22" FontWeight="Bold"/>
+    </Border>
     <Grid RowDefinitions="*,Auto">
-        <Grid Grid.Row="0" Margin="12">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="250" MinWidth="200" MaxWidth="320"/>
-                <ColumnDefinition Width="5"/>
-                <ColumnDefinition Width="*" MinWidth="700"/>
-            </Grid.ColumnDefinitions>
+                <Grid Margin="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="250" MinWidth="200" MaxWidth="320"/>
+                        <ColumnDefinition Width="5"/>
+                        <ColumnDefinition Width="*" MinWidth="700"/>
+                    </Grid.ColumnDefinitions>
 
-            <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
-                <TextBlock Grid.Row="0" Margin="0,0,0,10"
-                           FontSize="17" FontWeight="Bold" Text="Battle Formations"/>
-                <ListBox Grid.Row="1" ItemsSource="{Binding Files}"
-                         SelectedItem="{Binding SelectedFile, Mode=OneWay}"
-                         SelectionChanged="FormationList_SelectionChanged"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Margin="2,4" Spacing="1">
-                                <TextBlock Text="{Binding FriendlyName}" TextWrapping="Wrap"/>
-                                <TextBlock Text="{Binding Name}" FontSize="10" Opacity="0.55"/>
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <Button Grid.Row="2" Margin="0,8,0,0" Content="Refresh list"
-                        Click="Rescan_Click"/>
-            </Grid>
-
-            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"
-                          ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
-                          Background="#444" Cursor="SizeWestEast"
-                          ToolTip.Tip="Drag to resize the formation list"/>
-
-            <Grid Grid.Column="2" Margin="14,0,0,0" RowDefinitions="Auto,*,Auto">
-                <Grid Grid.Row="0" Margin="2,0,2,8" ColumnDefinitions="*,Auto,*">
-                    <StackPanel VerticalAlignment="Top" Spacing="2">
-                        <TextBlock FontSize="17" FontWeight="SemiBold" Text="Position layout"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal"
-                                VerticalAlignment="Center" Spacing="5">
-                        <Button Content="−" Width="32" Click="ZoomOut_Click"
-                                ToolTip.Tip="Zoom out"/>
-                        <TextBlock Width="42" TextAlignment="Center" VerticalAlignment="Center"
-                                   Text="{Binding #FormationCanvas.ZoomPercent, StringFormat={}{0}%}"/>
-                        <Button Content="+" Width="32" Click="ZoomIn_Click"
-                                ToolTip.Tip="Zoom in"/>
-                        <Button Content="Center" MinWidth="66" Padding="10,4"
-                                Click="ZoomFit_Click"
-                                ToolTip.Tip="Return to the default centered view"/>
-                    </StackPanel>
-                    <Border Grid.Column="2" MaxWidth="380" Margin="12,0,0,0"
-                            Padding="10,5" CornerRadius="4"
-                            HorizontalAlignment="Right" VerticalAlignment="Center"
-                            Background="#3A2A10" BorderBrush="#D99A2B" BorderThickness="1"
-                            IsVisible="{Binding ShowBattlefieldNote}">
-                        <TextBlock TextAlignment="Right" TextWrapping="Wrap"
-                                   FontSize="12" FontWeight="SemiBold" Foreground="#FFD166"
-                                   Text="{Binding BattlefieldNote}"/>
-                    </Border>
-                </Grid>
-
-                <Grid Grid.Row="1">
-                    <local:FormationCanvas_Control x:Name="FormationCanvas"
-                                                   Items="{Binding GridPositions}"
-                                                   Battlefield="{Binding Battlefield}"
-                                                   CameraKey="{Binding SelectedFile}"
-                                                   SelectedItem="{Binding SelectedPosition}"/>
-
-                    <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                            Margin="10" Padding="9,6" CornerRadius="4"
-                            Background="#D914171C" BorderBrush="#454B55" BorderThickness="1">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="DodgerBlue"/><TextBlock Text="Party"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="Cyan"/><TextBlock Text="Party run-away"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="Orange"/><TextBlock Text="Aeon"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="Crimson"/><TextBlock Text="Monster"/></StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="IndianRed"/><TextBlock Text="Monster run-away"/></StackPanel>
-                        </StackPanel>
-                    </Border>
-                </Grid>
-
-                <TabControl Grid.Row="2" Margin="0,8,0,0" Height="180"
-                            IsEnabled="{Binding HasLoadedFile}">
-                    <TabItem Header="Enemy Party">
-                        <Border Padding="12,8" VerticalAlignment="Stretch"
-                                BorderBrush="#3A3A3A" BorderThickness="1">
-                            <ItemsControl ItemsSource="{Binding EnemySlots}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <StackPanel Margin="0,2,10,3">
-                                            <TextBlock Opacity="0.7" FontSize="11"
-                                                       Text="{Binding SlotNumber, StringFormat=Slot {0}}"/>
-                                            <ComboBox ItemsSource="{Binding $parent[UserControl].DataContext.EnemyOptions}"
-                                                      SelectedItem="{Binding SelectedEnemy}"
-                                                      HorizontalAlignment="Stretch"/>
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Border>
-                    </TabItem>
-
-                    <TabItem Header="Coordinates">
-                        <Border Padding="12,8" VerticalAlignment="Stretch"
-                                BorderBrush="#3A3A3A" BorderThickness="1">
-                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,170,Auto,170,Auto,170,*,Auto">
-                                <Grid Grid.Row="0" Grid.ColumnSpan="8" Margin="0,0,0,12"
-                                      ColumnDefinitions="Auto,*,Auto">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock VerticalAlignment="Center" Text="Selected position"/>
-                                        <ComboBox Width="280"
-                                                  ItemsSource="{Binding GridPositions}"
-                                                  SelectedItem="{Binding SelectedPosition, Mode=TwoWay}"
-                                                  DropDownClosed="PositionSelector_DropDownClosed">
-                                            <ComboBox.ItemTemplate>
-                                                <DataTemplate>
-                                                    <TextBlock Text="{Binding DisplayName}"/>
-                                                </DataTemplate>
-                                            </ComboBox.ItemTemplate>
-                                        </ComboBox>
+                    <Grid Grid.Column="0" RowDefinitions="Auto,*,Auto">
+                        <TextBlock Grid.Row="0" Margin="0,0,0,10"
+                                   FontSize="17" FontWeight="Bold" Text="Battle Formations"/>
+                        <ListBox Grid.Row="1" ItemsSource="{Binding Files}"
+                                 SelectedItem="{Binding SelectedFile, Mode=OneWay}"
+                                 SelectionChanged="FormationList_SelectionChanged"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="2,4" Spacing="1">
+                                        <TextBlock Text="{Binding FriendlyName}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding Name}" FontSize="10" Opacity="0.55"/>
                                     </StackPanel>
-                                </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Button Grid.Row="2" Margin="0,8,0,0" Content="Refresh list"
+                                Click="Rescan_Click"/>
+                    </Grid>
 
-                                <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,8,0"
-                                           VerticalAlignment="Center" Text="X"/>
-                                <NumericUpDown Grid.Row="1" Grid.Column="1"
-                                               Value="{Binding EditorX, Mode=TwoWay}"
-                                               IsEnabled="{Binding HasSelectedPosition}"
-                                               Increment="5" Minimum="-2147483647" Maximum="2147483647"
-                                               FormatString="0.###"/>
-                                <TextBlock Grid.Row="1" Grid.Column="2" Margin="18,0,8,0"
-                                           VerticalAlignment="Center" Text="Y"/>
-                                <NumericUpDown Grid.Row="1" Grid.Column="3"
-                                               Value="{Binding EditorY, Mode=TwoWay}"
-                                               IsEnabled="{Binding HasSelectedPosition}"
-                                               Increment="5" Minimum="-2147483647" Maximum="2147483647"
-                                               FormatString="0.###"/>
-                                <TextBlock Grid.Row="1" Grid.Column="4" Margin="18,0,8,0"
-                                           VerticalAlignment="Center" Text="Z"/>
-                                <NumericUpDown Grid.Row="1" Grid.Column="5"
-                                               Value="{Binding EditorZ, Mode=TwoWay}"
-                                               IsEnabled="{Binding HasSelectedPosition}"
-                                               Increment="5" Minimum="-2147483647" Maximum="2147483647"
-                                               FormatString="0.###"/>
-                                <Button Grid.Row="1" Grid.Column="7" Margin="18,0,0,0"
-                                        Content="Reset position" MinWidth="120"
-                                        IsEnabled="{Binding CanResetSelectedPosition}"
-                                        Click="ResetPosition_Click"
-                                        ToolTip.Tip="Restore this position to its loaded coordinates"/>
-                            </Grid>
-                        </Border>
-                    </TabItem>
-                </TabControl>
-            </Grid>
-        </Grid>
+                    <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch"
+                                  ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                                  Background="#444" Cursor="SizeWestEast"
+                                  ToolTip.Tip="Drag to resize the formation list"/>
 
-        <ContentControl Grid.Row="1" MinHeight="50">
+                    <Grid Grid.Column="2" Margin="14,0,0,0" RowDefinitions="Auto,*,Auto">
+                        <Grid x:Name="FormationPreviewHeader" Grid.Row="0" Margin="2,0,2,8" ColumnDefinitions="*,Auto,*">
+                            <StackPanel VerticalAlignment="Top" Spacing="2">
+                                <TextBlock FontSize="17" FontWeight="SemiBold" Text="Position layout"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal"
+                                        VerticalAlignment="Center" Spacing="5">
+                                <Button Content="−" Width="32" Click="ZoomOut_Click"
+                                        ToolTip.Tip="Zoom out"/>
+                                <TextBlock Width="42" TextAlignment="Center" VerticalAlignment="Center"
+                                           Text="{Binding #FormationCanvas.ZoomPercent, StringFormat={}{0}%}"/>
+                                <Button Content="+" Width="32" Click="ZoomIn_Click"
+                                        ToolTip.Tip="Zoom in"/>
+                                <Button Content="Center" MinWidth="66" Padding="10,4"
+                                        Click="ZoomFit_Click"
+                                        ToolTip.Tip="Return to the default centered view"/>
+                            </StackPanel>
+                            <Border Grid.Column="2" MaxWidth="380" Margin="12,0,0,0"
+                                    Padding="10,5" CornerRadius="4"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center"
+                                    Background="#3A2A10" BorderBrush="#D99A2B" BorderThickness="1"
+                                    IsVisible="{Binding ShowBattlefieldNote}">
+        <TextBlock Classes="infoNote" TextAlignment="Right" TextWrapping="Wrap"
+                                           FontSize="12" FontWeight="SemiBold"
+                                           Text="{Binding BattlefieldNote}"/>
+                            </Border>
+                        </Grid>
+
+                        <Grid x:Name="FormationPreview" Grid.Row="1">
+                            <local:FormationCanvas_Control x:Name="FormationCanvas"
+                                                           Items="{Binding GridPositions}"
+                                                           Battlefield="{Binding Battlefield}"
+                                                           CameraKey="{Binding SelectedFile}"
+                                                           SelectedCamera="{Binding CameraPreview}"
+                                                           SelectedItem="{Binding SelectedPosition}"/>
+
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                                    Margin="10" Padding="9,6" CornerRadius="4"
+                                    Background="#D914171C" BorderBrush="#454B55" BorderThickness="1">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="DodgerBlue"/><TextBlock Text="Party"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="Cyan"/><TextBlock Text="Party run-away"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="Orange"/><TextBlock Text="Aeon"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="Crimson"/><TextBlock Text="Monster"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4"><Ellipse Width="9" Height="9" Fill="IndianRed"/><TextBlock Text="Monster run-away"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Foreground="#FFD166" FontWeight="Bold" Text="▰"/><TextBlock Text="Camera"/></StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="4"><TextBlock Foreground="#72E0FF" FontWeight="Bold" Text="◎"/><TextBlock Text="Focus"/></StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TabControl x:Name="FormationTabs" Grid.Row="2" Margin="0,8,0,0" Height="280"
+                            IsEnabled="{Binding HasFormationTables}">
+                            <TabItem Header="Enemy Party">
+                                <Border Padding="12,8" VerticalAlignment="Stretch"
+                                        BorderBrush="#3A3A3A" BorderThickness="1">
+                                    <StackPanel Spacing="8">
+                                    <CheckBox Content="Enable battle voice lines"
+                                              IsChecked="{Binding VoiceLinesEnabled, Mode=TwoWay}"
+                                              ToolTip.Tip="Turn this battle's voice-line setting on or off."/>
+                                    <ItemsControl ItemsSource="{Binding EnemySlots}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,2,10,3">
+                                                    <TextBlock Opacity="0.7" FontSize="11"
+                                                               Text="{Binding SlotNumber, StringFormat=Slot {0}}"/>
+                                                    <ComboBox ItemsSource="{Binding $parent[UserControl].DataContext.EnemyOptions}"
+                                                              SelectedItem="{Binding SelectedEnemy}"
+                                                              Loaded="EnemySelector_SynchronizeSelection"
+                                                              SelectionChanged="EnemySelector_SynchronizeSelection"
+                                                              HorizontalAlignment="Stretch"/>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </TabItem>
+
+                            <TabItem Header="Coordinates">
+                                <Border Padding="12,8" VerticalAlignment="Stretch"
+                                        BorderBrush="#3A3A3A" BorderThickness="1">
+                                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,170,Auto,170,Auto,170,*,Auto">
+                                        <Grid Grid.Row="0" Grid.ColumnSpan="8" Margin="0,0,0,12"
+                                              ColumnDefinitions="Auto,*,Auto">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock VerticalAlignment="Center" Text="Selected position"/>
+                                                <ComboBox Width="280"
+                                                          ItemsSource="{Binding GridPositions}"
+                                                          SelectedItem="{Binding SelectedPosition, Mode=TwoWay}"
+                                                          DropDownClosed="PositionSelector_DropDownClosed">
+                                                    <ComboBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <TextBlock Text="{Binding DisplayName}"/>
+                                                        </DataTemplate>
+                                                    </ComboBox.ItemTemplate>
+                                                </ComboBox>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,0,8,0"
+                                                   VerticalAlignment="Center" Text="X"/>
+                                        <NumericUpDown Grid.Row="1" Grid.Column="1"
+                                                       Value="{Binding EditorX, Mode=TwoWay}"
+                                                       IsEnabled="{Binding HasSelectedPosition}"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647"
+                                                       FormatString="0.###"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="2" Margin="18,0,8,0"
+                                                   VerticalAlignment="Center" Text="Y"/>
+                                        <NumericUpDown Grid.Row="1" Grid.Column="3"
+                                                       Value="{Binding EditorY, Mode=TwoWay}"
+                                                       IsEnabled="{Binding HasSelectedPosition}"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647"
+                                                       FormatString="0.###"/>
+                                        <TextBlock Grid.Row="1" Grid.Column="4" Margin="18,0,8,0"
+                                                   VerticalAlignment="Center" Text="Z"/>
+                                        <NumericUpDown Grid.Row="1" Grid.Column="5"
+                                                       Value="{Binding EditorZ, Mode=TwoWay}"
+                                                       IsEnabled="{Binding HasSelectedPosition}"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647"
+                                                       FormatString="0.###"/>
+                                        <Button Grid.Row="1" Grid.Column="7" Margin="18,0,0,0"
+                                                Content="Reset position" MinWidth="120"
+                                                IsEnabled="{Binding CanResetSelectedPosition}"
+                                                Click="ResetPosition_Click"
+                                                ToolTip.Tip="Restore this position to its loaded coordinates"/>
+                                    </Grid>
+                                </Border>
+                            </TabItem>
+
+                            <TabItem Header="Battle Cameras">
+                                <Border Padding="12,8" BorderBrush="#3A3A3A" BorderThickness="1">
+                                  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <Grid RowDefinitions="Auto,Auto,40,Auto,Auto,Auto" ColumnDefinitions="110,Auto,*,Auto,*,Auto,*">
+                                        <Grid Grid.Row="0" Grid.ColumnSpan="7" Margin="0,0,0,6"
+                                              HorizontalAlignment="Left" ColumnDefinitions="Auto,Auto,Auto">
+                                            <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Text="Select camera"/>
+                                            <ComboBox Grid.Column="1" Width="340" HorizontalAlignment="Left"
+                                                      ItemsSource="{Binding Cameras}"
+                                                      SelectedItem="{Binding SelectedCamera, Mode=TwoWay}"
+                                                      ToolTip.Tip="{Binding SelectedCamera.FullDisplayLabel}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding DisplayLabel}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FullDisplayLabel}"/></DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <Button Grid.Column="2" Margin="12,0,0,0" Content="Center selected camera"
+                                                    IsEnabled="{Binding HasSelectedCamera}" Click="CenterCamera_Click"
+                                                    ToolTip.Tip="Fit the selected camera and its focus in the preview."/>
+                                        </Grid>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="7" Classes="infoNote" Margin="0,0,0,8"
+                                                   TextWrapping="Wrap"
+                                                   Text="Warning: editing shared camera values may also change other shots or script instructions. Saving is allowed."
+                                                   ToolTip.Tip="Only camera positions that can be read directly from the battle script are listed here."/>
+
+                                        <TextBlock Grid.Row="2" Grid.ColumnSpan="7" Margin="0,0,0,8"
+                                                   Foreground="#FFB4AB" TextWrapping="Wrap" Text="{Binding CameraError}"/>
+
+                                        <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,12,0"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding SelectedCamera.Label}"/>
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding SelectedCamera.PositionLabel}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                   Text="{Binding SelectedCamera.FirstAxisLabel}"/>
+                                        <NumericUpDown Grid.Row="3" Grid.Column="2" IsEnabled="{Binding HasSelectedCamera}" Value="{Binding SelectedCamera.CameraX, Mode=TwoWay, Converter={StaticResource CameraCoordinateConverter}}" Tag="CameraX" ValueChanged="CameraCoordinate_ValueChanged" PropertyChanged="CameraCoordinate_PropertyChanged" Classes="cameraCoordinate"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647" FormatString="G9"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="3" Margin="12,0,8,0" VerticalAlignment="Center"
+                                                   Text="{Binding SelectedCamera.SecondAxisLabel}"/>
+                                        <NumericUpDown Grid.Row="3" Grid.Column="4" IsEnabled="{Binding HasSelectedCamera}" Value="{Binding SelectedCamera.CameraY, Mode=TwoWay, Converter={StaticResource CameraCoordinateConverter}}" Tag="CameraY" ValueChanged="CameraCoordinate_ValueChanged" PropertyChanged="CameraCoordinate_PropertyChanged" Classes="cameraCoordinate"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647" FormatString="G9"/>
+                                        <TextBlock Grid.Row="3" Grid.Column="5" Margin="12,0,8,0" VerticalAlignment="Center"
+                                                   Text="{Binding SelectedCamera.ThirdAxisLabel}"/>
+                                        <NumericUpDown Grid.Row="3" Grid.Column="6" IsEnabled="{Binding HasSelectedCamera}" Value="{Binding SelectedCamera.CameraZ, Mode=TwoWay, Converter={StaticResource CameraCoordinateConverter}}" Tag="CameraZ" ValueChanged="CameraCoordinate_ValueChanged" PropertyChanged="CameraCoordinate_PropertyChanged" Classes="cameraCoordinate"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647" FormatString="G9"/>
+
+                                        <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,8,12,0"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding SelectedCamera.Label}"/>
+                                            <TextBlock FontWeight="SemiBold" Text="Focus"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Margin="0,8,8,0" VerticalAlignment="Center" Text="X"/>
+                                        <NumericUpDown Grid.Row="4" Grid.Column="2" IsEnabled="{Binding HasSelectedCamera}" Margin="0,8,0,0" Value="{Binding SelectedCamera.ReferenceX, Mode=TwoWay, Converter={StaticResource CameraCoordinateConverter}}" Tag="ReferenceX" ValueChanged="CameraCoordinate_ValueChanged" PropertyChanged="CameraCoordinate_PropertyChanged" Classes="cameraCoordinate"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647" FormatString="G9"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="3" Margin="12,8,8,0" VerticalAlignment="Center" Text="Y"/>
+                                        <NumericUpDown Grid.Row="4" Grid.Column="4" IsEnabled="{Binding HasSelectedCamera}" Margin="0,8,0,0" Value="{Binding SelectedCamera.ReferenceY, Mode=TwoWay, Converter={StaticResource CameraCoordinateConverter}}" Tag="ReferenceY" ValueChanged="CameraCoordinate_ValueChanged" PropertyChanged="CameraCoordinate_PropertyChanged" Classes="cameraCoordinate"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647" FormatString="G9"/>
+                                        <TextBlock Grid.Row="4" Grid.Column="5" Margin="12,8,8,0" VerticalAlignment="Center" Text="Z"/>
+                                        <NumericUpDown Grid.Row="4" Grid.Column="6" IsEnabled="{Binding HasSelectedCamera}" Margin="0,8,0,0" Value="{Binding SelectedCamera.ReferenceZ, Mode=TwoWay, Converter={StaticResource CameraCoordinateConverter}}" Tag="ReferenceZ" ValueChanged="CameraCoordinate_ValueChanged" PropertyChanged="CameraCoordinate_PropertyChanged" Classes="cameraCoordinate"
+                                                       Increment="5" Minimum="-2147483647" Maximum="2147483647" FormatString="G9"/>
+
+                                        <StackPanel Grid.Row="5" Grid.ColumnSpan="7" Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+                                            <TextBlock Text="Roll" VerticalAlignment="Center"/>
+                                            <NumericUpDown Width="180" IsEnabled="{Binding SelectedCamera.HasRoll}"
+                                                Value="{Binding SelectedCamera.Roll, Mode=TwoWay, Converter={StaticResource CameraCoordinateConverter}}"
+                                                Tag="Roll" Classes="cameraCoordinate" ValueChanged="CameraCoordinate_ValueChanged" PropertyChanged="CameraCoordinate_PropertyChanged"
+                                                Increment="1" Minimum="-2147483647" Maximum="2147483647" FormatString="G9"/>
+                                            <TextBlock Text="Screen depth" VerticalAlignment="Center"/>
+                                            <NumericUpDown Width="180" IsEnabled="{Binding SelectedCamera.HasScreenDepth}"
+                                                Value="{Binding SelectedCamera.ScreenDepth, Mode=TwoWay, Converter={StaticResource CameraCoordinateConverter}}"
+                                                Tag="ScreenDepth" Classes="cameraCoordinate" ValueChanged="CameraCoordinate_ValueChanged" PropertyChanged="CameraCoordinate_PropertyChanged"
+                                                Increment="5" Minimum="-2147483647" Maximum="2147483647" FormatString="G9"/>
+                                            <Button Content="Reset selected camera" IsEnabled="{Binding CanResetSelectedCamera}" Click="ResetCamera_Click"
+                                                ToolTip.Tip="Restore this camera's saved values. Shared script values may also affect other instructions."/>
+                                        </StackPanel>
+                                    </Grid>
+                                  </ScrollViewer>
+                                </Border>
+                            </TabItem>
+
+                        </TabControl>
+                    </Grid>
+                </Grid>
+
+
+        <Border Classes="editorFooter" Grid.Row="1" MinHeight="50">
             <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,4">
-                <TextBox Grid.Column="0" Width="230" VerticalAlignment="Center" Tag="EditorHistoryShortcuts"
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
+                <TextBox Width="200" VerticalAlignment="Center" Tag="EditorHistoryShortcuts"
                          Watermark="Search..."
                          Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"/>
+                <TextBlock Text="{Binding HistoryStatus}" Foreground="#DDDDDD"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
                 <TextBlock Grid.Column="1" Margin="12,0"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                           Text="{Binding Status}" Foreground="#DDDDDD"/>
+                           HorizontalAlignment="Right" Text="{Binding Status}" Foreground="#DDDDDD"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
                     <Button Content="Undo" IsEnabled="{Binding CanUndo}" Click="Undo_Click"/>
                     <Button Content="Redo" IsEnabled="{Binding CanRedo}" Click="Redo_Click"/>
                     <Button Content="Undo All" IsEnabled="{Binding CanUndoAll}" Click="UndoAll_Click"/>
                     <Button Content="Save" IsEnabled="{Binding IsDirty}" Click="Save_Click"
-                            ToolTip.Tip="Validates and replaces the project file"/>
+                            ToolTip.Tip="Check for errors and save changes to the project file."/>
                 </StackPanel>
             </Grid>
-        </ContentControl>
+        </Border>
     </Grid>
+  </DockPanel>
 </UserControl>

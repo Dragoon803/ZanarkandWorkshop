@@ -9,7 +9,7 @@
             <Label Content="{TemplateBinding AbilityLabel}"/>
             <StackPanel Orientation="Horizontal">
               <ComboBox x:Name="PART_Category" Width="220" MaxDropDownHeight="360"
-                        ToolTip.Tip="Choose the command file used by this menu ability. Type while open to jump to an entry."
+                        ToolTip.Tip="Choose a command file. Type in the open list to find it."
                         ItemsSource="{Binding Ability.MenuAbilityCategories, RelativeSource={RelativeSource TemplatedParent}}"
                         SelectedItem="{Binding Ability.SelectedMenuAbilityCategory, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"/>
               <ComboBox x:Name="PART_Command" Width="300" MaxDropDownHeight="360"

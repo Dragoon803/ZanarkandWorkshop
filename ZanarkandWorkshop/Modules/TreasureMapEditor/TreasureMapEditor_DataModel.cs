@@ -1,4 +1,4 @@
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using FFXProjectEditor.FfxLib.TreasureMap;
 using FFXProjectEditor.Services;
 using System;
@@ -729,7 +729,9 @@ public partial class TreasureMapEditor_DataModel : ObservableObject
         foreach ((int id, TreasureRecord record) in _edits) edits[id] = record;
         byte[] output = TreasureCatalogWriter.Write(_index.Catalog, edits.Values);
         string relative = System.IO.Path.GetRelativePath(Project_Service.Instance.ProjectPath!, _index.Catalog.Path);
-        TreasureCatalog target = TreasureCatalog.Read(System.IO.Path.Combine(masterPath, relative));
+        string targetPath = System.IO.Path.Combine(masterPath, relative);
+        FFXProjectEditor.FfxLib.IO.ExportSnapshotGuard.Verify(_index.Catalog.Path, targetPath, _index.Catalog.OriginalBytes);
+        TreasureCatalog target = TreasureCatalog.Read(targetPath);
         _ = TreasureCatalogSaveTransaction.Save(target, output);
     }
 

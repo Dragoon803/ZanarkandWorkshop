@@ -4,31 +4,36 @@
   <img src="ZanarkandWorkshop/Assets/ZanarkandWorkshop.png" alt="Zanarkand Workshop logo" width="560"/>
 </p>
 
-## Modern all-in-one toolkit for editing Final Fantasy X HD Remaster game data. 
-Zanarkand Workshop is under active development, with new tools, improved workflows, and ongoing enhancements. Originally based on osdanova/FFXProjectEditor v1.2, it has grown into a significantly expanded editor.  
-  
+## Modern all-in-one toolkit for editing Final Fantasy X HD Remaster game data.
+Zanarkand Workshop is under active development, with new tools, improved workflows, and ongoing enhancements. Originally based on osdanova/FFXProjectEditor v1.2, it has grown into a significantly expanded editor.
+
 Modify auto abilities, redesign monster battle AI, customize commands, adjust encounter formations, and more.
 
-The current release is **v0.4.2**, featuring named project management and Save As,
-shared Undo/Redo history, verified Recovery, safer editing transitions, and
-expanded Sphere Grid, Treasure Map, Battle Formation, and Monster tools.
+This README describes **v0.5.0**, including the Monster Arena, Character Starting
+Data, Weapon & Armor, and Shop editors, expanded Auto Ability customization,
+and readable Battle Script editing.
 
 ## Features
 * Monster Editor
 * Monster Battle Script Editor
 * Auto Ability Editor
 * Item Editor
-* Player & Aeon Command Editor
-* Enemy Command Editor
+* Player & Aeon Commands Editor
+* Standard Monster Commands Editor
+* Boss Commands Editor
 * Battle Formation Editor
 * Rikku Mix Editor
 * Sphere Grid Editor
-* Treasure Chest Editor
+* Treasure Map Editor
+* Monster Arena Editor
+* Character Starting Data Editor
+* Weapon & Armor Editor
+* Shop Editor
 * Live Memory Utilities
 * Inventory Tracker
 * Arena Tracker
 * Live Battle Tracker
-  
+
   ### ⚠️ Compatibility Warning
 
 It is strongly recommended that you **do not edit game files with other modding tools and then load those same files into Zanarkand Workshop**.
@@ -36,29 +41,9 @@ It is strongly recommended that you **do not edit game files with other modding 
 Different modding tools may modify or structure game data differently, which can cause compatibility issues, unexpected behavior, or errors when Zanarkand Workshop attempts to read or modify those files.
 
 For the most reliable experience, use **clean, unmodified game files** as the starting point when working with Zanarkand Workshop.
-## Known limitation
-
-* `Ctrl+Shift+Z` may invoke Undo instead of Redo outside text fields. Use
-  `Ctrl+Y` or the **Redo** button instead.
-
-
-## v0.4.2 highlights
-
-* Added named project management and **File > Save As**, which creates a complete
-  copy in a new project folder.
-* Added **Undo**, **Redo**, **Undo All**, and **Save** controls across
-  the editors, with detailed history feedback and pending-change protection.
-* Reworked the Sphere Grid link creator feature.
-* Dropdown menus now use the active names for things like Auto Abilities, monster names, commands, etc instead of static ones.
-
-## Future updates planned
-
-* Add a weapon editor.
-* Add a `ply_save` editor.
-
 ## Getting Started
 
-Download the latest Windows package from the Releases section of this fork,
+Download the latest Windows package from [Releases](https://github.com/Dragoon803/ZanarkandWorkshop/releases),
 extract it, and run `ZanarkandWorkshop.exe`.
 
 Extract the game files using an extractor such as [VBF Browser](https://www.nexusmods.com/finalfantasy12/mods/3).
@@ -82,17 +67,29 @@ Click **Open Project Folder...** and select your master folder. The app detects
 the running game automatically; the **FFX Connected** indicator shows the
 connection status.
 
-<img src="ReadmeAssets/ZW_Home_Screen.png" alt="Zanarkand Workshop home screen" width="900"/>
+<details>
+<summary>View welcome screen</summary>
+
+<img src="ReadmeAssets/ZW_Welcom_Screen.png" alt="Welcom Screen" width="900"/>
+
+</details>
 
 Most editor footers provide **Undo**, **Redo**, **Undo All**, and **Save**.
-`Ctrl+Z` and `Ctrl+Y` use the same editor history as those buttons. When leaving
+`Ctrl+Z` undoes; `Ctrl+Y` and `Ctrl+Shift+Z` redo. These use the same editor history as the buttons. When leaving
 an editor with pending changes, choose **Save**, **Discard**, or **Cancel**.
 Use **File > Save As** to create a complete copy of the active project under a
 new project name.
 
-<img src="ReadmeAssets/ZW_Guide_1.png" alt="Zanarkand Workshop text editing and project requirements guide" width="720"/>
+<details>
+<summary>View help guides</summary>
 
-<img src="ReadmeAssets/ZW_Guide_2.png" alt="Zanarkand Workshop editor guide" width="720"/>
+<img src="ReadmeAssets/ZW_Guide_1.png" alt="Guide 1" width="720"/>
+
+<img src="ReadmeAssets/ZW_Guide_2.png" alt="Guide 2" width="720"/>
+
+<img src="ReadmeAssets/ZW_Guide_3.png" alt="Guide 3" width="720"/>
+
+</details>
 
 ### Monster Editor
 
@@ -100,20 +97,38 @@ new project name.
   monster file applies to the next encounter.
 
 Edit monster stats, elemental affinities, status resistances, loot drops, and
-other properties.  
-**Recovery > Restore Original Status** is a new recovery feature that allows you to return an  
-individual tab back to it's original game version. so if you've made a lot of changes in Battle Script  
-But need to reset status or loot you can do so without reverting Battle Script.
+other properties. Use **Replace Multiple** in the loot Auto Ability controls
+to replace abilities across multiple entries.
 
-<img src="ReadmeAssets/ZW_Monster_Editor1.png" alt="Zanarkand Workshop Monster Editor" width="900"/>
+Use **Recovery > Restore Original Status** to restore the Status tab from your
+original game files while preserving edits to Loot and Battle Script.
 
-The Battle Script editor can change attacks, targets, conditions, jumps, shared
-values, and other monster behavior. v0.2.0 adds safer structural copying,
-insertion, replacement, and deletion; worker/function/jump navigation; protected
-`RETURN (3C)` handling; transactional manual hex validation; and recoverable
-rejected edits.
+<details>
+<summary>View screenshots</summary>
 
-<img src="ReadmeAssets/ZW_Monster_Editor2.png" alt="Zanarkand Workshop Monster Battle Script Editor" width="900"/>
+<img src="ReadmeAssets/ZW_Monster_Editor_1.png" alt="Monster Editor 1" width="900"/>
+
+</details>
+
+### Monster Battle Script Editor
+
+Edit attacks, targets, conditions, jumps, shared values, and other monster
+behavior using readable operations. Select a worker, function, and line to
+inspect and edit its operations and operands. Use **Add New Line** to insert
+instructions and **Change Operation** to replace an operation. Copying,
+replacement, deletion, random range inputs, and previews support more detailed
+script changes; advanced hex editing is also available.
+
+Potentially disruptive edits display warnings before saving, with affected
+locations and guidance for reviewing them. Review these warnings and test your
+changed behavior in game.
+
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Monster_Editor_2.png" alt="Monster Editor 2" width="900"/>
+
+</details>
 
 ### Items
 
@@ -123,7 +138,12 @@ rejected edits.
 Edit item names, descriptions, targeting, effects, formulas, elements, statuses,
 and related properties.
 
-<img src="ReadmeAssets/ZW_Item_Editor.png" alt="Zanarkand Workshop Item Editor" width="900"/>
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Item_Editor.png" alt="Item Editor" width="900"/>
+
+</details>
 
 ### Rikku Mix Recipes
 
@@ -134,7 +154,12 @@ from `jppc/battle/kernel/prepare.bin` and command names come from
 Search or sort the recipe list, choose ingredients and results from dropdowns,
 then save the updated Mix table.
 
-<img src="ReadmeAssets/ZW_Rikku_Mix_Editor.png" alt="Zanarkand Workshop Rikku Mix Editor" width="900"/>
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Rikku_Mix_Editor.png" alt="Rikku Mix Editor" width="900"/>
+
+</details>
 
 ### Auto Abilities
 
@@ -145,6 +170,11 @@ Edit the Auto Abilities used by weapons and armor. The editor reads
 Either file can be edited independently. If one is missing, its corresponding
 tab is disabled and saving updates only the file that was loaded. The editor
 refuses to open only when both files are missing.
+
+Use **Add Ability**, **Copy Ability**, and **Remove Ability** to manage custom
+Auto Abilities. New abilities do not automatically update equipment names or
+models: these depend on the game's native ID and naming calculations and may
+require additional game-side modifications.
 
 The **Properties & Effects** tab includes:
 
@@ -163,8 +193,9 @@ they apply separately during the game's calculations.
 
 The **Recipe** tab controls whether the ability is customized onto weapons or
 armor, the required item, and the required quantity. Recipe quantities are
-limited to the game's inventory maximum of 99. Some auto abilities do not have  
-recipes and disable the Recipe tab.
+limited to the game's inventory maximum of 99. Use **Add Recipe** and **Remove
+Recipe** to manage multiple recipes for an ability. **Change Menu Order** lets
+you adjust customization menu ordering when `kaizou.bin` is available.
 
 Names and descriptions use the same supported-character, cyan-formatting, and
 line-break rules described under **General text editing**. Saving rebuilds the
@@ -175,25 +206,47 @@ Use **Restore Original Ability** to recover only the selected ability's
 properties, text, and matching recipe. Other Auto Abilities remain unchanged,
 and Save rebuilds valid text offsets for the current file.
 
-<img src="ReadmeAssets/ZW_Auto_Ability_Editor.png" alt="Zanarkand Workshop Auto Ability Editor" width="900"/>
+<details>
+<summary>View screenshots</summary>
 
-### Player & Aeon Commands
+<img src="ReadmeAssets/ZW_Auto_Ability_Editor_1.png" alt="Auto Ability Editor 1" width="900"/>
+
+<img src="ReadmeAssets/ZW_Auto_Ability_Editor_2.png" alt="Auto Ability Editor 2" width="900"/>
+
+</details>
+
+### Player & Aeon Commands Editor
 
 Edit the commands used by the party and Aeons.
 
-<img src="ReadmeAssets/ZW_Player_Aeon_Commands_Editor.png" alt="Zanarkand Workshop Player and Aeon Command Editor" width="900"/>
+<details>
+<summary>View screenshots</summary>
 
-### Standard Monster Commands
+<img src="ReadmeAssets/ZW_Player_Aeon_Commands_Editor.png" alt="Player Aeon Commands Editor" width="900"/>
+
+</details>
+
+### Standard Monster Commands Editor
 
 Edit commands used by standard enemies.
 
-<img src="ReadmeAssets/ZW_Standard_Monster_Commands_Editor.png" alt="Zanarkand Workshop Standard Monster Command Editor" width="900"/>
+<details>
+<summary>View screenshots</summary>
 
-### Boss Commands
+<img src="ReadmeAssets/ZW_Standard_Monster_Commands_Editor.png" alt="Standard Monster Commands Editor" width="900"/>
+
+</details>
+
+### Boss Commands Editor
 
 Edit commands used by bosses.
 
-<img src="ReadmeAssets/ZW_Boss_Commands_Editor.png" alt="Zanarkand Workshop Boss Command Editor" width="900"/>
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Boss_Commands_Editor.png" alt="Boss Commands Editor" width="900"/>
+
+</details>
 
 ### Battle Formations
 
@@ -201,13 +254,29 @@ Edit which monsters appear in a battle and adjust their positions. When the
 required clean Original Game Files are configured, the position layout displays
 the battlefield surface for encounters whose map data can be rendered.
 
-<img src="ReadmeAssets/ZW_Battle_Formation_Editor.png" alt="Zanarkand Workshop Battle Formation Editor" width="900"/>
+Use the **Camera Editor** tab to adjust battle cameras. Voice-line controls
+allow you to enable or disable formation voice lines.
+
+Changed formation saves retain verified copies of the previous files in
+`Backups/Battle Formations` beside the ZW executable, with up to 20 versions per
+project/file. Unchanged saves do not create backups. Keep this folder when
+moving your ZW installation; these backups are separate from clean-original
+Recovery files.
+
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Battle_Formation_Editor_1.png" alt="Battle Formation Editor 1" width="900"/>
+
+<img src="ReadmeAssets/ZW_Battle_Formation_Editor_2.png" alt="Battle Formation Editor 2" width="900"/>
+
+</details>
 
 ### Sphere Grid Editor
 
 Visually edit the Original, Standard, and Expert Sphere Grids. Select a node to
-change its type, section color, or position. You can also click and drag nodes to 
-change their location. Click on a connecting line to edit its link. Section colors 
+change its type, section color, or position. You can also click and drag nodes to
+change their location. Click on a connecting line to edit its link. Section colors
 are saved as Zanarkand Workshop project metadata.
 
 The editor can create nodes and links and find/replace node types. Link creation
@@ -215,16 +284,23 @@ uses a guided Node A then Node B workflow and defaults to a straight link. A new
 node or link can be removed with **Undo** as long as the grid has not been saved;
 after it is saved, the editor cannot delete it.
 
-For game stability, grids are limited to 860 nodes. Standard and Original grids
-support up to 1,021 total links, Expert supports up to 934, and each node can
-have up to five usable connections.
+The editor limits grids to 860 nodes, Standard and Original grids to 1,021
+total links, Expert grids to 934 links, and each node to five usable connections.
+The **Link Points** calculator estimates usage from the grid data using the
+game's native calculations. This is a diagnostic estimate; its runtime behavior
+is still being verified.
 
 Use **Recovery** to restore the game's original grids. Start a new game when
-testing a redesigned Sphere Grid so the game loads the new grid data cleanly.  
+testing a redesigned Sphere Grid so the game loads the new grid data cleanly.
 
-<img src="ReadmeAssets/ZW_Sphere_Grid_Editor.png" alt="Zanarkand Workshop Sphere Grid Editor" width="900"/>
+<details>
+<summary>View screenshots</summary>
 
-### Treasure Chest Editor
+<img src="ReadmeAssets/ZW_Sphere_Grid_Editor.png" alt="Sphere Grid Editor" width="900"/>
+
+</details>
+
+### Treasure Map Editor
 
 View treasure chests on interactive maps reconstructed from your own game
 files. Filter the field list, select a field, click a chest icon, or use
@@ -236,9 +312,95 @@ shown for reference and are not edited.
 
 Required files: `jppc/battle/kernel/takara.bin`, `buki_get.bin`,
 `jppc/map` with `mapout.vpa` files, and `jppc/event/obj` with `.ebp` files.
-Only `takara.bin` is changed when you save.  
+Only `takara.bin` is changed when you save.
 
-<img src="ReadmeAssets/ZW_Treasure_Map_Editor.png" alt="Zanarkand Workshop Treasure Map Editor" width="900"/>
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Treasure_Map_Editor.png" alt="Treasure Map Editor" width="900"/>
+
+</details>
+
+### Monster Arena Editor
+
+Customize location names and monster assignments, add or remove monsters from
+locations, select their encounter battles, and adjust fight prices. New entries
+can have their own prices. Capture IDs come from the selected monster's project
+file and can be configured in Monster Editor. Entry and price edits undo together;
+removing an entry retains its price.
+
+Roster expansion and custom battle targets are experimental. Follow the editor's
+capture-registration prompts and test the resulting encounters in game.
+
+The editor uses `new_uspc/help/mon_boku/mon_boku.sps2` and
+`jppc/help/mon_data/mon_data.bin`. Roster expansion also uses
+`new_uspc/help/mon_boku/gnm/mon_boku_page.sps2`; custom targets use battle files
+and `jppc/event/obj/na/nagi0700/nagi0700.ebp`.
+
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Monster_Arena_Editor.png" alt="Monster Arena Editor" width="900"/>
+
+</details>
+
+### Character Starting Data Editor
+
+Customize each character's starting stats, poison damage percentage, abilities,
+Overdrives, equipment, Overdrive modes and unlock counts, AP, Sphere Levels,
+battle history, and membership status. These are starting defaults; test them
+with a new game.
+
+The editor uses `new_uspc/battle/kernel/ply_save.bin`. Starting abilities also
+use `jppc/battle/kernel/party.bin`, and starting equipment uses `weapon.bin`
+in that same folder.
+
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Starting_Data_Editor.png" alt="Starting Data Editor" width="900"/>
+
+</details>
+
+### Weapon & Armor Editor
+
+Edit starting and reward equipment, including ownership, power, critical hit
+bonus, equipment type, damage formula, ability slots, abilities, and flags.
+Change shared equipment names and appearances. In-game equipment requirements
+are shown for reference and cannot be edited.
+
+Equipment data comes from `jppc/battle/kernel/weapon.bin` and `buki_get.bin`.
+Names and appearances use `new_uspc/battle/kernel/w_name.bin`; starting
+assignments also use `ply_save.bin` in that same folder.
+
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Weapon_Armor_Editor_1.png" alt="Weapon Armor Editor 1" width="900"/>
+
+<img src="ReadmeAssets/ZW_Weapon_Armor_Editor_2.png" alt="Weapon Armor Editor 2" width="900"/>
+
+</details>
+
+### Shop Editor
+
+Add items and equipment to shops and adjust prices through the **Prices** tab.
+Use **Update Ability Prices** to update pricing data for custom Auto Abilities.
+Equipment templates and prices may be shared between entries; buy-price
+previews are estimates.
+
+Shop files are in `jppc/battle/kernel`: `item_shop.bin` for items,
+`arms_shop.bin` and `shop_arms.bin` for equipment, and `item_rate.bin` and
+`arms_rate.bin` for prices.
+
+<details>
+<summary>View screenshots</summary>
+
+<img src="ReadmeAssets/ZW_Shop_Editor_1.png" alt="Shop Editor 1" width="900"/>
+
+<img src="ReadmeAssets/ZW_Shop_Editor_2.png" alt="Shop Editor 2" width="900"/>
+
+</details>
 
 ## General text editing
 
@@ -329,11 +491,11 @@ To create the ready-to-distribute, self-contained Windows ZIP used for GitHub
 Releases:
 
 ```powershell
-.\scripts\build-release.ps1 -Version 0.4.2
+.\scripts\build-release.ps1 -Version 0.5.0
 ```
 
-The package is written to `artifacts/ZanarkandWorkshop-v0.4.2-win-x64.zip`.
-Pushing a version tag such as `v0.4.2` runs the same packaging process on
+The package is written to `artifacts/ZanarkandWorkshop-v0.5.0-win-x64.zip`.
+Pushing a version tag such as `v0.5.0` runs the same packaging process on
 GitHub and creates a draft release for review.
 
 ## Project status
@@ -342,7 +504,7 @@ Zanarkand Workshop is under active development. Back up modded game files before
 editing them and review the release notes before upgrading. Version 1.0.0 is
 reserved for a future stable milestone.
 
-See [CHANGELOG.md](CHANGELOG.md) for release history and [NOTICE.md](NOTICE.md)
+See [CHANGELOG.md](CHANGELOG.md) for detailed changes, the release notes accompanying each download for major updates, and [NOTICE.md](NOTICE.md)
 for project provenance and licensing information.
 
 ## Special Thanks
@@ -356,6 +518,6 @@ and their knowledge of monster Battle Script structure.
 
 Another big thanks to the
 [Cid's Salvage Ship](https://discord.gg/yAQc3ngwDF) Discord community. They've
-been an enormous help with FFX modding. Check them out if you're interested.  
-## Contact  
+been an enormous help with FFX modding. Check them out if you're interested.
+## Contact
 You can find me in the Cid's Salvage Ship community discord. Questions and feedback about Zanarkand Workshop are welcome there.

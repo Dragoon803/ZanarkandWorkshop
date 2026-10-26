@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:FFXProjectEditor" x:Class="FFXProjectEditor.StartingGearGeneral_Control">
+  <UserControl.Styles>
+    <Style Selector="ComboBox">
+      <Setter Property="Width" Value="300"/>
+      <Setter Property="MaxDropDownHeight" Value="360"/>
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
+    <Style Selector="Expander">
+      <Setter Property="HorizontalAlignment" Value="Stretch"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+  </UserControl.Styles>
+    <StackPanel Spacing="12">
+
+      <StackPanel Spacing="8">
+      <TextBlock Classes="infoNote" IsVisible="{Binding IsDebugEquipment, FallbackValue=False, TargetNullValue=False}" Text="Debug record: normal new-game initialization does not load this equipment. Selecting it requires a game-code change to make it usable."
+                 TextWrapping="Wrap"/>
+      <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto" Margin="0,4">
+        <TextBlock Text="Owner" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="{Binding Owner}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="1" Text="Equipped By" VerticalAlignment="Center" Margin="0,8,0,0"/>
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding EquippedBy}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,8,0,0"/>
+      </Grid>
+      <ItemsControl ItemsSource="{Binding Properties}" HorizontalAlignment="Left">
+        <ItemsControl.ItemTemplate><DataTemplate>
+          <Grid ColumnDefinitions="Auto,*">
+          <local:Property_Template HorizontalAlignment="Left" Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}"
+             Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="5" BorderWidth="360" ValueBorderWidth="135"/>
+<TextBlock Classes="infoNote" Grid.Column="1" Text="{Binding Note}" VerticalAlignment="Center" Margin="8,0,0,0"
+                     TextWrapping="Wrap"/>
+          </Grid>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <ItemsControl ItemsSource="{Binding Advanced}">
+        <ItemsControl.ItemTemplate><DataTemplate>
+          <Grid ColumnDefinitions="140,*" Margin="0,4">
+            <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=OneWay}"
+                      DropDownOpened="Choice_Opened" DropDownClosed="Choice_Closed" KeyUp="Choice_KeyUp">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+        </DataTemplate></ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="infoNote" Text="Changing Type does not change which character has this equipment selected."
+                 TextWrapping="Wrap"/>
+      </StackPanel>
+
+    </StackPanel>
+</UserControl>
+
+

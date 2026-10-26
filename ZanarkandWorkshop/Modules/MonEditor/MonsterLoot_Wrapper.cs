@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using FFXProjectEditor.FfxLib.Dictionaries;
 using FFXProjectEditor.FfxLib.Monster;
 using System.Collections.Generic;
@@ -11,7 +11,7 @@ namespace FFXProjectEditor.Modules.MonEditor
     {
         internal sealed record RonsoRageCommandOption(ushort CommandId, string DisplayName)
         {
-            public override string ToString() => DisplayName;
+            public override string ToString() => FFXProjectEditor.FfxLib.Common.ProjectDropdownNames.Label(DisplayName, CommandId);
         }
 
         [ObservableProperty] public ushort gil;
@@ -78,8 +78,8 @@ namespace FFXProjectEditor.Modules.MonEditor
         // Extra
         [ObservableProperty] public byte zanmatoLevel;
         [ObservableProperty] public byte unk1;
-        [ObservableProperty] public byte unk2;
-        [ObservableProperty] public byte unk3;
+        [ObservableProperty] public uint arenaPrice;
+        private byte[] padding = new byte[1];
 
         public string NoticeSlots => "Slots: ["+ GetRandomSlotsMin(GearSlotCount) +"] - [" + GetRandomSlotsMax(GearSlotCount) +"]";
         public string NoticeAbis => "Slots: ["+ GetRandomAbiMin(GearAbilityCount) +"] - [" + GetRandomAbiMax(GearAbilityCount) +"]";
@@ -126,7 +126,7 @@ namespace FFXProjectEditor.Modules.MonEditor
                 ronsoRageCommands.Insert(1, selectedRonsoRage);
             }
 
-            wrapper.RonsoRageCommands = ronsoRageCommands;
+            wrapper.RonsoRageCommands = ronsoRageCommands.OrderBy(o => o.CommandId != noneCommandId).ThenBy(o => o.DisplayName.StartsWith("Unknown")).ThenBy(o => o.DisplayName, System.StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.CommandId).ToArray();
             wrapper.selectedRonsoRage = selectedRonsoRage;
 
             wrapper.gil = loot.Gil;
@@ -185,8 +185,8 @@ namespace FFXProjectEditor.Modules.MonEditor
 
             wrapper.zanmatoLevel = loot.ZanmatoLevel;
             wrapper.unk1 = loot.Unk1;
-            wrapper.unk2 = loot.Unk2;
-            wrapper.unk3 = loot.Unk3;
+            wrapper.arenaPrice = loot.ArenaPrice;
+            wrapper.padding = (byte[])loot.Padding.Clone();
 
             return wrapper;
         }
@@ -252,8 +252,8 @@ namespace FFXProjectEditor.Modules.MonEditor
 
             loot.ZanmatoLevel = zanmatoLevel;
             loot.Unk1 = unk1;
-            loot.Unk2 = unk2;
-            loot.Unk3 = unk3;
+            loot.ArenaPrice = arenaPrice;
+            loot.Padding = (byte[])padding.Clone();
 
             return loot;
         }

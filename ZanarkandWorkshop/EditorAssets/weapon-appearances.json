@@ -1,0 +1,380 @@
+[
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "weapon",
+    "label": "Greatsword 1",
+    "modelId": 16405,
+    "modelHex": "0x4015",
+    "image": "Auron's Weapons/Greatsword 1.png"
+  },
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "weapon",
+    "label": "Greatsword 4",
+    "modelId": 16408,
+    "modelHex": "0x4018",
+    "image": "Auron's Weapons/Greatsword 4.png"
+  },
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "weapon",
+    "label": "Greatsword 2",
+    "modelId": 16406,
+    "modelHex": "0x4016",
+    "image": "Auron's Weapons/Greatsword 2.png"
+  },
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "weapon",
+    "label": "Greatsword 3",
+    "modelId": 16407,
+    "modelHex": "0x4017",
+    "image": "Auron's Weapons/Greatsword 3.png"
+  },
+  {
+    "character": "Auron",
+    "owner": 2,
+    "type": "weapon",
+    "label": "Masamune",
+    "modelId": 16409,
+    "modelHex": "0x4019",
+    "image": "Auron's Weapons/Masamune.png"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "weapon",
+    "label": "Spear 1",
+    "modelId": 16415,
+    "modelHex": "0x401F",
+    "image": "Kimahri's Weapons/Spear 1.png"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "weapon",
+    "label": "Spear 5",
+    "modelId": 16419,
+    "modelHex": "0x4023",
+    "image": "Kimahri's Weapons/Spear 5.png"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "weapon",
+    "label": "Spear 2",
+    "modelId": 16416,
+    "modelHex": "0x4020",
+    "image": "Kimahri's Weapons/Spear 2.png"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "weapon",
+    "label": "Spear 3",
+    "modelId": 16417,
+    "modelHex": "0x4021",
+    "image": "Kimahri's Weapons/Spear 3.png"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "weapon",
+    "label": "Spear 4",
+    "modelId": 16418,
+    "modelHex": "0x4022",
+    "image": "Kimahri's Weapons/Spear 4.png"
+  },
+  {
+    "character": "Kimahri",
+    "owner": 3,
+    "type": "weapon",
+    "label": "Spirit Lance",
+    "modelId": 16420,
+    "modelHex": "0x4024",
+    "image": "Kimahri's Weapons/Spirit Lance.png"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "weapon",
+    "label": "Cactuar",
+    "modelId": 16438,
+    "modelHex": "0x4036",
+    "image": "Lulu's Weapons/Cactuar.png"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "weapon",
+    "label": "Cait Sith",
+    "modelId": 16436,
+    "modelHex": "0x4034",
+    "image": "Lulu's Weapons/Cait Sith.png"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "weapon",
+    "label": "Moogle",
+    "modelId": 16435,
+    "modelHex": "0x4033",
+    "image": "Lulu's Weapons/Moogle.png"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "weapon",
+    "label": "Moomba",
+    "modelId": 16437,
+    "modelHex": "0x4035",
+    "image": "Lulu's Weapons/Moomba.png"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "weapon",
+    "label": "Onion Knight",
+    "modelId": 16440,
+    "modelHex": "0x4038",
+    "image": "Lulu's Weapons/Onion Knight.png"
+  },
+  {
+    "character": "Lulu",
+    "owner": 5,
+    "type": "weapon",
+    "label": "PuPu",
+    "modelId": 16439,
+    "modelHex": "0x4037",
+    "image": "Lulu's Weapons/PuPu.png"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "weapon",
+    "label": "Claw 1",
+    "modelId": 16445,
+    "modelHex": "0x403D",
+    "image": "Rikku's Weapons/Claw 1.png"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "weapon",
+    "label": "Claw 4",
+    "modelId": 16448,
+    "modelHex": "0x4040",
+    "image": "Rikku's Weapons/Claw 4.png"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "weapon",
+    "label": "Claw 2",
+    "modelId": 16446,
+    "modelHex": "0x403E",
+    "image": "Rikku's Weapons/Claw 2.png"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "weapon",
+    "label": "Claw 3",
+    "modelId": 16447,
+    "modelHex": "0x403F",
+    "image": "Rikku's Weapons/Claw 3.png"
+  },
+  {
+    "character": "Rikku",
+    "owner": 6,
+    "type": "weapon",
+    "label": "Godhand",
+    "modelId": 16449,
+    "modelHex": "0x4041",
+    "image": "Rikku's Weapons/Godhand.png"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "weapon",
+    "label": "Sword 3",
+    "modelId": 16388,
+    "modelHex": "0x4004",
+    "image": "Tidus Weapons/Sword 3.png"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "weapon",
+    "label": "Brotherhood",
+    "modelId": 16385,
+    "modelHex": "0x4001",
+    "image": "Tidus Weapons/Brotherhood.png"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "weapon",
+    "label": "Caladbolg",
+    "modelId": 16391,
+    "modelHex": "0x4007",
+    "image": "Tidus Weapons/Caladbolg.png"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "weapon",
+    "label": "Sword 4",
+    "modelId": 16389,
+    "modelHex": "0x4005",
+    "image": "Tidus Weapons/Sword 4.png"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "weapon",
+    "label": "Sword 5",
+    "modelId": 16390,
+    "modelHex": "0x4006",
+    "image": "Tidus Weapons/Sword 5.png"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "weapon",
+    "label": "Sword 1",
+    "modelId": 16386,
+    "modelHex": "0x4002",
+    "image": "Tidus Weapons/Sword 1.png"
+  },
+  {
+    "character": "Tidus",
+    "owner": 0,
+    "type": "weapon",
+    "label": "Sword 2",
+    "modelId": 16387,
+    "modelHex": "0x4003",
+    "image": "Tidus Weapons/Sword 2.png"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "weapon",
+    "label": "Blitzball 1",
+    "modelId": 16425,
+    "modelHex": "0x4029",
+    "image": "Wakka's Weapons/Blitzball 1.png"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "weapon",
+    "label": "Blitzball 5",
+    "modelId": 16429,
+    "modelHex": "0x402D",
+    "image": "Wakka's Weapons/Blitzball 5.png"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "weapon",
+    "label": "Blitzball 3",
+    "modelId": 16427,
+    "modelHex": "0x402B",
+    "image": "Wakka's Weapons/Blitzball 3.png"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "weapon",
+    "label": "Blitzball 4",
+    "modelId": 16428,
+    "modelHex": "0x402C",
+    "image": "Wakka's Weapons/Blitzball 4.png"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "weapon",
+    "label": "Blitzball 2",
+    "modelId": 16426,
+    "modelHex": "0x402A",
+    "image": "Wakka's Weapons/Blitzball 2.png"
+  },
+  {
+    "character": "Wakka",
+    "owner": 4,
+    "type": "weapon",
+    "label": "World Champion",
+    "modelId": 16430,
+    "modelHex": "0x402E",
+    "image": "Wakka's Weapons/World Champion.png"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "weapon",
+    "label": "Nirvana",
+    "modelId": 16400,
+    "modelHex": "0x4010",
+    "image": "Yuna's Weapons/Nirvana.png"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "weapon",
+    "label": "Staff 1",
+    "modelId": 16395,
+    "modelHex": "0x400B",
+    "image": "Yuna's Weapons/Staff 1.png"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "weapon",
+    "label": "Staff 4",
+    "modelId": 16398,
+    "modelHex": "0x400E",
+    "image": "Yuna's Weapons/Staff 4.png"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "weapon",
+    "label": "Staff 5",
+    "modelId": 16399,
+    "modelHex": "0x400F",
+    "image": "Yuna's Weapons/Staff 5.png"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "weapon",
+    "label": "Staff 3",
+    "modelId": 16397,
+    "modelHex": "0x400D",
+    "image": "Yuna's Weapons/Staff 3.png"
+  },
+  {
+    "character": "Yuna",
+    "owner": 1,
+    "type": "weapon",
+    "label": "Staff 2",
+    "modelId": 16396,
+    "modelHex": "0x400C",
+    "image": "Yuna's Weapons/Staff 2.png"
+  },
+  {
+    "character": "Seymour",
+    "owner": 7,
+    "type": "weapon",
+    "label": "Seymour Staff",
+    "modelId": 16486,
+    "modelHex": "0x4066",
+    "image": "Seymour's Weapon/Seymour Staff.png"
+  }
+]

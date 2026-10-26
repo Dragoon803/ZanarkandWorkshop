@@ -33,11 +33,13 @@ public sealed class TreasureCatalog
 
     public string Path { get; }
     public IReadOnlyList<TreasureRecord> Records { get; }
+    public byte[] OriginalBytes { get; }
 
-    private TreasureCatalog(string path, IReadOnlyList<TreasureRecord> records)
+    private TreasureCatalog(string path, IReadOnlyList<TreasureRecord> records, byte[] bytes)
     {
         Path = path;
         Records = records;
+        OriginalBytes = (byte[])bytes.Clone();
     }
 
     public static TreasureCatalog Read(string path)
@@ -63,6 +65,6 @@ public sealed class TreasureCatalog
                 bytes[offset + 1],
                 (ushort)(bytes[offset + 2] | bytes[offset + 3] << 8)));
         }
-        return new TreasureCatalog(System.IO.Path.GetFullPath(path), records);
+        return new TreasureCatalog(System.IO.Path.GetFullPath(path), records, bytes);
     }
 }

@@ -1,4 +1,4 @@
-﻿using FFXProjectEditor.FfxLib.Dictionaries;
+using FFXProjectEditor.FfxLib.Dictionaries;
 using FFXProjectEditor.Utils;
 using System.Collections.Generic;
 
@@ -10,25 +10,25 @@ namespace FFXProjectEditor.Converters
         {
             Options = new Dictionary<Character_Enum, string>
             {
-                {Character_Enum.None, "[-1] -"},
-                {Character_Enum.Tidus, "[0] Tidus"},
-                {Character_Enum.Yuna, "[1] Yuna"},
-                {Character_Enum.Auron, "[2] Auron"},
-                {Character_Enum.Kimahri, "[3] Kimahri"},
-                {Character_Enum.Wakka, "[4] Wakka"},
-                {Character_Enum.Lulu, "[5] Lulu"},
-                {Character_Enum.Rikku, "[6] Rikku"},
-                {Character_Enum.Seymour, "[7] Seymour"},
-                {Character_Enum.Valefor, "[8] Valefor"},
-                {Character_Enum.Ifrit, "[9] Ifrit"},
-                {Character_Enum.Ixion, "[10] Ixion"},
-                {Character_Enum.Shiva, "[11] Shiva"},
-                {Character_Enum.Bahamut, "[12] Bahamut"},
-                {Character_Enum.Anima, "[13] Anima"},
-                {Character_Enum.Yojimbo, "[14] Yojimbo"},
-                {Character_Enum.Cindy, "[15] Cindy"},
-                {Character_Enum.Sandy, "[16] Sandy"},
-                {Character_Enum.Mindy, "[17] Mindy"},
+                {Character_Enum.None, "None - -1"},
+                {Character_Enum.Tidus, "Tidus - 0"},
+                {Character_Enum.Yuna, "Yuna - 1"},
+                {Character_Enum.Auron, "Auron - 2"},
+                {Character_Enum.Kimahri, "Kimahri - 3"},
+                {Character_Enum.Wakka, "Wakka - 4"},
+                {Character_Enum.Lulu, "Lulu - 5"},
+                {Character_Enum.Rikku, "Rikku - 6"},
+                {Character_Enum.Seymour, "Seymour - 7"},
+                {Character_Enum.Valefor, "Valefor - 8"},
+                {Character_Enum.Ifrit, "Ifrit - 9"},
+                {Character_Enum.Ixion, "Ixion - 10"},
+                {Character_Enum.Shiva, "Shiva - 11"},
+                {Character_Enum.Bahamut, "Bahamut - 12"},
+                {Character_Enum.Anima, "Anima - 13"},
+                {Character_Enum.Yojimbo, "Yojimbo - 14"},
+                {Character_Enum.Cindy, "Cindy - 15"},
+                {Character_Enum.Sandy, "Sandy - 16"},
+                {Character_Enum.Mindy, "Mindy - 17"},
             };
         }
     }

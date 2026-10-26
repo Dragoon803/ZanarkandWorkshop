@@ -1,6 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:FFXProjectEditor.Modules.TreasureMapEditor"
              x:Class="FFXProjectEditor.Modules.TreasureMapEditor.TreasureMapEditor_Control">
+  <DockPanel LastChildFill="True">
+    <Border DockPanel.Dock="Top" Padding="16,10" BorderBrush="#555555" BorderThickness="0,0,0,1">
+      <TextBlock Text="Treasure Map Editor" FontSize="22" FontWeight="Bold"/>
+    </Border>
   <Grid RowDefinitions="*,Auto" Margin="12">
     <Grid RowDefinitions="Auto,*">
       <Grid.ColumnDefinitions>
@@ -65,8 +69,13 @@
             <local:TreasureMapCanvas_Control x:Name="MapCanvas" Model="{Binding CurrentModel}" Items="{Binding MapChests}" SelectedItem="{Binding SelectedChest}"/>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" IsHitTestVisible="False">
               <ProgressBar Width="260" Height="7" IsIndeterminate="True" IsVisible="{Binding IsFieldLoading}"/>
-              <TextBlock MaxWidth="440" TextAlignment="Center" TextWrapping="Wrap" Foreground="#BBBBBB" Text="{Binding EmptyStateText}"/>
+              <TextBlock Classes="infoNote" MaxWidth="440" TextAlignment="Center" TextWrapping="Wrap"
+                         Text="{Binding EmptyStateText}" IsVisible="{Binding !HasCurrentModel}"/>
             </StackPanel>
+            <TextBlock Classes="infoNote" MaxWidth="440" Margin="12"
+                       HorizontalAlignment="Right" VerticalAlignment="Top" TextAlignment="Right"
+                       TextWrapping="Wrap" Text="{Binding EmptyStateText}"
+                       IsVisible="{Binding HasCurrentModel}" IsHitTestVisible="False"/>
           </Grid>
       </Border>
       <Border Grid.Column="3" Grid.Row="1" Padding="12" Background="#0CFFFFFF" CornerRadius="5">
@@ -104,8 +113,8 @@
                       IsEnabled="{Binding SelectedChest.CanEditContents}" MaxDropDownHeight="360">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis"
-                             ToolTip.Tip="{Binding Display}"/>
+                  <TextBlock Text="{Binding DropdownDisplay}" TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding DropdownDisplay}"/>
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
@@ -140,8 +149,8 @@
                       SelectedItem="{Binding SelectedNpcReward.SelectedReward}" MaxDropDownHeight="360">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis"
-                             ToolTip.Tip="{Binding Display}"/>
+                  <TextBlock Text="{Binding DropdownDisplay}" TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding DropdownDisplay}"/>
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
@@ -154,13 +163,13 @@
                   IsVisible="{Binding !HasNoNpcRewards}" IsEnabled="{Binding !HasNoNpcRewards}"
                   Click="RestoreNpcReward_Click"
                   ToolTip.Tip="Restore only this reward from Original Game Files"/>
-          <TextBlock Foreground="#BBBBBB" Text="No NPC rewards were detected on this map."
+<TextBlock Classes="infoNote" Text="No NPC rewards were detected on this map."
                      TextWrapping="Wrap" IsVisible="{Binding HasNoNpcRewards}"/>
         </StackPanel>
         </ScrollViewer>
       </Border>
     </Grid>
-    <ContentControl Grid.Row="1" MinHeight="50">
+    <Border Classes="editorFooter" Grid.Row="1" MinHeight="50">
       <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,4">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
           <TextBox Width="200" VerticalAlignment="Center" Tag="EditorHistoryShortcuts"
@@ -179,6 +188,7 @@
                   ToolTip.Tip="Save treasure chest content changes"/>
         </StackPanel>
       </Grid>
-    </ContentControl>
+    </Border>
   </Grid>
+  </DockPanel>
 </UserControl>

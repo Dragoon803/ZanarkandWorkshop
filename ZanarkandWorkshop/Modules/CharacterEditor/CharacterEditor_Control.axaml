@@ -1,0 +1,267 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:FFXProjectEditor"
+             xmlns:vm="using:FFXProjectEditor.Modules.CharacterEditor"
+             x:Class="FFXProjectEditor.CharacterEditor_Control">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="{x:Type vm:StartingGearEditorModel}"><local:StartingGearEditor_Control/></DataTemplate>
+  </UserControl.DataTemplates>
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Padding="16,10" BorderBrush="#555555" BorderThickness="0,0,0,1">
+      <TextBlock Text="Character Starting Data Editor" FontSize="22" FontWeight="Bold"/>
+    </Border>
+    <Grid Grid.Row="1" ColumnDefinitions="200,6,*">
+      <Grid>
+        <ListBox x:Name="CharacterList" ItemsSource="{Binding DisplayedCharacters}"
+                 SelectedItem="{Binding SelectedCharacter, Mode=OneWay}" SelectionMode="Single"
+                 SelectionChanged="Character_SelectionChanged" IsEnabled="{Binding !IsCharacterTransitionPending}">
+          <ListBox.ItemTemplate>
+            <DataTemplate><StackPanel Margin="4" Spacing="2">
+              <TextBlock Text="{Binding Name}"/>
+              <TextBlock Text="{Binding Category}" FontSize="11" Foreground="#AAAAAA"/>
+            </StackPanel></DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Grid>
+      <GridSplitter Grid.Column="1" Width="6" Background="#444444" ResizeDirection="Columns"
+                    HorizontalAlignment="Stretch" ToolTip.Tip="Drag to resize the character list"/>
+      <Grid Grid.Column="2" Margin="12" IsVisible="{Binding HasSelection}">
+        <TabControl x:Name="EditorTabs" IsEnabled="{Binding HasSelection}">
+          <TabItem Header="Base Stats">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="12" Spacing="12" MaxWidth="760" HorizontalAlignment="Left">
+                <ItemsControl ItemsSource="{Binding CoreBaseFields}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <local:Property_Template Property_Label="{Binding Label}"
+                          Property_Value="{Binding Value, Mode=TwoWay}" Minimum="0" Maximum="{Binding Maximum}"
+                          MaxInputLength="10" Width="380" BorderWidth="360" ValueBorderWidth="135"/>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding PoisonDamageFields}" HorizontalAlignment="Left" Margin="0,20,0,0">
+                  <ItemsControl.ItemTemplate><DataTemplate>
+                    <local:Property_Template Property_Label="{Binding Label}"
+                        Property_Value="{Binding Value, Mode=TwoWay}" Minimum="0" Maximum="{Binding Maximum}"
+                        MaxInputLength="10" Width="380" BorderWidth="360" ValueBorderWidth="135"/>
+                  </DataTemplate></ItemsControl.ItemTemplate>
+                </ItemsControl>
+<TextBlock Classes="infoNote" Text="{Binding BaseStatsNote}" IsVisible="{Binding !CanEditBaseStats}"
+                           TextWrapping="Wrap"/>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+          <TabItem Header="Starting Abilities">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+              <StackPanel Margin="16" Spacing="16" HorizontalAlignment="Stretch">
+<TextBlock Classes="infoNote" Text="{Binding AbilityNamesStatus}" IsVisible="{Binding HasAbilityNamesStatus}" TextWrapping="Wrap"/>
+              <TextBlock Text="Known Overdrives" FontSize="18" FontWeight="SemiBold"/>
+<TextBlock Classes="infoNote" Text="{Binding KnownOverdrivesNote}" IsVisible="{Binding HasKnownOverdrivesNote}" TextWrapping="Wrap"/>
+              <ItemsControl ItemsSource="{Binding KnownOverdrives}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate>
+                  <CheckBox IsChecked="{Binding Learned, Mode=TwoWay}" Width="220" Margin="4" ToolTip.Tip="{Binding Name}">
+                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                  </CheckBox>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="Learned Abilities" FontSize="18" FontWeight="SemiBold"/>
+              <ItemsControl ItemsSource="{Binding AbilityGroups}">
+                <ItemsControl.ItemTemplate><DataTemplate>
+                  <Expander Header="{Binding Name}" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8">
+                    <ItemsControl ItemsSource="{Binding Options}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate><DataTemplate>
+                        <CheckBox IsChecked="{Binding Learned, Mode=TwoWay}" Width="220" Margin="4" ToolTip.Tip="{Binding Name}">
+                          <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                        </CheckBox>
+                      </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Expander>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel></ScrollViewer>
+          </TabItem>
+          <TabItem Header="Starting Equipment">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+            <StackPanel Margin="16" Spacing="12" HorizontalAlignment="Stretch">
+              <Expander Header="Weapon" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <StackPanel Margin="8" Spacing="12">
+              <Expander Header="General Properties" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <Grid Margin="8" ColumnDefinitions="*,260">
+              <StackPanel Grid.Column="0" Spacing="8" Margin="0,0,16,0">
+              <TextBlock Text="Starting Weapon" FontWeight="SemiBold"/>
+              <Grid ColumnDefinitions="Auto,*">
+              <ComboBox ItemsSource="{Binding WeaponOptions}" SelectedItem="{Binding SelectedWeapon, Mode=OneWay}"
+                        DropDownOpened="Equipment_Opened" DropDownClosed="Weapon_Closed" KeyUp="Weapon_KeyUp"
+                        IsEnabled="{Binding CanSelectWeapon}" HorizontalAlignment="Left" Width="300" MaxDropDownHeight="360">
+                <ComboBox.Styles><Style Selector="ComboBoxItem"><Setter Property="IsEnabled" Value="{Binding IsSelectable}"/></Style></ComboBox.Styles>
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" Spacing="4">
+
+                <TextBlock Text="{Binding WeaponPreview}" TextWrapping="Wrap"/>
+              </StackPanel>
+              </Grid>
+              <ContentControl Content="{Binding WeaponEditor}" IsVisible="{Binding HasWeaponEditor}" HorizontalContentAlignment="Stretch">
+                <ContentControl.ContentTemplate><DataTemplate><local:StartingGearGeneral_Control/></DataTemplate></ContentControl.ContentTemplate>
+              </ContentControl>
+              </StackPanel>
+              <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Width="244" Spacing="8">
+                <Image Source="{Binding WeaponEditor.PreviewAppearance.Thumbnail}" Width="180" Height="180" Stretch="Uniform" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding WeaponEditor.PredictedName}" ToolTip.Tip="{Binding WeaponEditor.PredictedNameNote}"
+                           FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
+              </StackPanel>
+              </Grid>
+              </Expander>
+              <ContentControl Content="{Binding WeaponEditor}" HorizontalContentAlignment="Stretch"/>
+              </StackPanel>
+              </Expander>
+              <Expander Header="Armor" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <StackPanel Margin="8" Spacing="12">
+              <Expander Header="General Properties" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+              <Grid Margin="8" ColumnDefinitions="*,260">
+              <StackPanel Grid.Column="0" Spacing="8" Margin="0,0,16,0">
+              <TextBlock Text="Starting Armor" FontWeight="SemiBold"/>
+              <Grid ColumnDefinitions="Auto,*">
+              <ComboBox ItemsSource="{Binding ArmorOptions}" SelectedItem="{Binding SelectedArmor, Mode=OneWay}"
+                        DropDownOpened="Equipment_Opened" DropDownClosed="Armor_Closed" KeyUp="Armor_KeyUp"
+                        IsEnabled="{Binding CanSelectArmor}" HorizontalAlignment="Left" Width="300" MaxDropDownHeight="360">
+                <ComboBox.Styles><Style Selector="ComboBoxItem"><Setter Property="IsEnabled" Value="{Binding IsSelectable}"/></Style></ComboBox.Styles>
+                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Label}" TextWrapping="Wrap"/></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0" Spacing="4">
+
+                <TextBlock Text="{Binding ArmorPreview}" TextWrapping="Wrap"/>
+              </StackPanel>
+              </Grid>
+              <ContentControl Content="{Binding ArmorEditor}" IsVisible="{Binding HasArmorEditor}" HorizontalContentAlignment="Stretch">
+                <ContentControl.ContentTemplate><DataTemplate><local:StartingGearGeneral_Control/></DataTemplate></ContentControl.ContentTemplate>
+              </ContentControl>
+              </StackPanel>
+              <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Width="244" Spacing="8">
+                <Image Source="{Binding ArmorEditor.PreviewAppearance.Thumbnail}" Width="180" Height="180" Stretch="Uniform" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding ArmorEditor.PredictedName}" ToolTip.Tip="{Binding ArmorEditor.PredictedNameNote}"
+                           FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
+              </StackPanel>
+              </Grid>
+              </Expander>
+              <ContentControl Content="{Binding ArmorEditor}" HorizontalContentAlignment="Stretch"/>
+              </StackPanel>
+              </Expander>
+              <Separator/>
+<TextBlock Classes="infoNote" Text="{Binding EquipmentStatus}" TextWrapping="Wrap"/>
+<TextBlock Classes="infoNote" Text="{Binding GearNamesStatus}" TextWrapping="Wrap"/>
+<TextBlock Classes="infoNote" Text="Equipment edits affect every character using that record. Selecting different equipment does not remove other items from the inventory."
+                         TextWrapping="Wrap"/>
+            </StackPanel></ScrollViewer>
+          </TabItem>
+          <TabItem Header="Overdrive">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"><StackPanel Margin="16" Spacing="14">
+              <Expander Header="General Properties" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Margin="8" Spacing="8">
+                  <TextBlock Text="Starting Mode" FontWeight="SemiBold"/>
+                  <ComboBox ItemsSource="{Binding OverdriveModeOptions}" SelectedItem="{Binding SelectedOverdriveMode, Mode=TwoWay}"
+                            Width="300" MaxDropDownHeight="360" HorizontalAlignment="Left">
+                    <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <ItemsControl ItemsSource="{Binding OverdriveFields}" HorizontalAlignment="Left">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <local:Property_Template Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}"
+                        Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="10" BorderWidth="360" ValueBorderWidth="135"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+<TextBlock Classes="infoNote" Text="Overdrive Capacity is the charge needed for a full gauge: normally 100 for party members and 20 for Aeons. Capacity must be at least 1."
+                             TextWrapping="Wrap"/>
+                </StackPanel>
+              </Expander>
+              <Expander Header="Unlocked Modes" IsVisible="{Binding HasOverdriveLearning}" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Margin="8" Spacing="8">
+                  <ItemsControl ItemsSource="{Binding UnlockedOverdriveModes}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <CheckBox Content="{Binding Name}" IsChecked="{Binding Learned, Mode=TwoWay}" Width="220" Margin="4"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Expander>
+              <Expander Header="Overdrive Mode Requirements" IsVisible="{Binding HasOverdriveLearning}" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Margin="8" Spacing="8">
+<TextBlock Classes="infoNote" Text="These counters decrease as the character meets each Overdrive mode’s conditions. When a counter reaches 0, the mode is learned."
+                             TextWrapping="Wrap"/>
+                  <ItemsControl ItemsSource="{Binding OverdriveCounters}" MaxWidth="1140" HorizontalAlignment="Left">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <local:Property_Template Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}"
+                        Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="5" Width="380" BorderWidth="360" ValueBorderWidth="135"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Expander>
+            </StackPanel></ScrollViewer>
+          </TabItem>
+          <TabItem Header="Progression">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"><StackPanel Margin="16" Spacing="14">
+              <Expander Header="AP &amp; Sphere Levels" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Margin="8" Spacing="8">
+                  <ItemsControl ItemsSource="{Binding ApFields}" MaxWidth="760" HorizontalAlignment="Left">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <local:Property_Template Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}"
+                        Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="10" Width="380" BorderWidth="360" ValueBorderWidth="135"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Expander>
+              <Expander Header="Battle History &amp; Recovery" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Margin="8" Spacing="8">
+                  <ItemsControl ItemsSource="{Binding BattleProgressionFields}" MaxWidth="760" HorizontalAlignment="Left">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <local:Property_Template Property_Label="{Binding Label}" Property_Value="{Binding Value, Mode=TwoWay}"
+                        Minimum="0" Maximum="{Binding Maximum}" MaxInputLength="10" Width="380" BorderWidth="360" ValueBorderWidth="135"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Expander>
+              <Expander Header="Party Membership" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <StackPanel Margin="8" Spacing="8">
+                  <ItemsControl ItemsSource="{Binding MembershipFlags}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <CheckBox Content="{Binding Name}" IsChecked="{Binding Learned, Mode=TwoWay}" Width="220" Margin="4"/>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+<TextBlock Classes="infoNote" Text="Joined shows the character in the party menu. Enable Join as well to make them playable; Joined alone leaves them grayed out. With both unchecked, the character is hidden."
+                             TextWrapping="Wrap"/>
+                </StackPanel>
+              </Expander>
+            </StackPanel></ScrollViewer>
+          </TabItem>
+        </TabControl>
+      </Grid>
+    </Grid>
+    <Border Classes="editorFooter" Grid.Row="2" MinHeight="50">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="20,4">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBox Width="200" VerticalAlignment="Center" Watermark="Search characters…"
+                 Text="{Binding FilterText, Mode=TwoWay}" Tag="EditorHistoryShortcuts"/>
+        <TextBlock Text="{Binding HistoryStatus}" Foreground="#DDDDDD"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+        <TextBlock Grid.Column="1" Margin="12,0" Text="{Binding Status}"
+                   HorizontalAlignment="Right" Foreground="#DDDDDD"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+          <Button Content="Undo" IsEnabled="{Binding CanUndo}" Click="Undo_Click"/>
+          <Button Content="Redo" IsEnabled="{Binding CanRedo}" Click="Redo_Click"/>
+          <Button Content="Undo All" IsEnabled="{Binding CanUndoAll}" Click="UndoAll_Click"/>
+          <Button Content="Save" IsEnabled="{Binding IsDirty}" Click="Save_Click"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
+
+

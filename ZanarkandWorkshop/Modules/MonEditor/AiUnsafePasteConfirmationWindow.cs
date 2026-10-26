@@ -1,3 +1,4 @@
+using FFXProjectEditor.FfxLib.Atel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -65,7 +66,7 @@ internal sealed class AiUnsafePasteConfirmationWindow : Window
                     new TextBlock { Text = "References that need attention:", FontWeight = FontWeight.Bold },
                     new TextBox
                     {
-                        Text = issueDetails,
+                        Text = AtelDisplayNames.UserText(issueDetails),
                         IsReadOnly = true,
                         TextWrapping = TextWrapping.Wrap,
                         FontFamily = new FontFamily("Consolas"),

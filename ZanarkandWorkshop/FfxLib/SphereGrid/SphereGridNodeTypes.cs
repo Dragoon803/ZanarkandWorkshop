@@ -19,7 +19,7 @@ public sealed record SphereGridNodeTypeInfo(
     string Name,
     string ShortName,
     SphereGridNodeCategory Category,
-    bool IsKnown = true);
+    bool IsKnown = true) { public string DropdownDisplay => Common.ProjectDropdownNames.Label(Name, Id); }
 
 public static class SphereGridNodeTypes
 {

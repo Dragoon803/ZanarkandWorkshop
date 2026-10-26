@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using FFXProjectEditor.FfxLib.IO;
 
 namespace FFXProjectEditor.Services;
@@ -18,6 +19,8 @@ public sealed class ProjectManifest
     public DateTime CreatedUtc { get; set; }
     public DateTime LastOpenedUtc { get; set; }
     public Guid? CreatedFromProjectId { get; set; }
+    [JsonIgnore]
+    public string MetadataIssue { get; set; } = "";
 }
 
 public sealed class ProjectRegistryDocument
@@ -48,18 +51,92 @@ public static class ProjectRegistry_Service
     public static string RegistryPath => Path.Combine(ProgramMetadata_Service.RootPath, "projects.json");
     public static ProjectRegistryDocument Registry { get; private set; } = Load();
 
-    public static IReadOnlyList<ProjectManifest> GetProjects() => Registry.Projects
-        .Select(entry => TryLoadManifest(entry.Name))
-        .Where(manifest => manifest is not null)
-        .Cast<ProjectManifest>()
-        .OrderByDescending(manifest => manifest.LastOpenedUtc)
-        .ToList();
+    public static IReadOnlyList<ProjectManifest> GetProjects()
+    {
+        lock (Sync)
+        {
+            // Check every valid manifest, including ones not yet indexed. A duplicate
+            // identity must not become safe merely because recovery skipped an entry.
+            var manifests = new List<ProjectManifest>();
+            if (Directory.Exists(ProjectsRoot))
+            {
+                foreach (string directory in Directory.EnumerateDirectories(ProjectsRoot))
+                {
+                    ProjectManifest? manifest = TryLoadManifest(Path.GetFileName(directory));
+                    if (manifest is not null) manifests.Add(manifest);
+                }
+            }
+            var projects = new List<ProjectManifest>();
+            var prepared = new ProjectRegistryDocument
+            {
+                SchemaVersion = Registry.SchemaVersion,
+                ActiveProjectId = Registry.ActiveProjectId,
+                RecentUnregisteredMasterPaths = Registry.RecentUnregisteredMasterPaths.ToList(),
+                Projects = Registry.Projects.Select(entry => new ProjectRegistryEntry
+                { Name = entry.Name, ProjectId = entry.ProjectId }).ToList()
+            };
+            var repaired = new List<ProjectManifest>();
+            foreach (ProjectRegistryEntry entry in prepared.Projects)
+            {
+                ProjectManifest? manifest = manifests.FirstOrDefault(project =>
+                    string.Equals(project.Name, entry.Name, StringComparison.OrdinalIgnoreCase));
+                string issue = "";
+                if (manifest is null)
+                {
+                    manifest = new ProjectManifest { Name = entry.Name, ProjectId = entry.ProjectId };
+                    issue = "The project manifest is missing or invalid.";
+                }
+                else if (manifests.Count(project => project.ProjectId == manifest.ProjectId) != 1 ||
+                    Registry.Projects.Count(project => project.ProjectId == entry.ProjectId) != 1 ||
+                    Registry.Projects.Any(project => project.ProjectId == manifest.ProjectId &&
+                        !string.Equals(project.Name, entry.Name, StringComparison.OrdinalIgnoreCase)) ||
+                    Registry.Projects.Count(project => string.Equals(project.Name, entry.Name,
+                        StringComparison.OrdinalIgnoreCase)) != 1)
+                {
+                    issue = "Project identities conflict with another registration or manifest.";
+                }
+                if (issue.Length > 0)
+                {
+                    manifest.MetadataIssue = $"Needs metadata repair: {issue} No files have been changed for this entry. " +
+                        $"Check '{RegistryPath}' and the manifest folders in '{ProjectsRoot}'. Restore consistent metadata from a backup before opening, relinking or forgetting this entry.";
+                }
+                else if (entry.ProjectId != manifest.ProjectId)
+                {
+                    if (prepared.ActiveProjectId == entry.ProjectId)
+                        prepared.ActiveProjectId = manifest.ProjectId;
+                    entry.ProjectId = manifest.ProjectId;
+                    repaired.Add(manifest);
+                }
+                projects.Add(manifest);
+            }
+            if (repaired.Count > 0)
+            {
+                try
+                {
+                    WriteJsonAtomic(RegistryPath, prepared);
+                    Registry = prepared;
+                }
+                catch (Exception ex)
+                {
+                    // Keep the published registry unchanged if its repaired copy cannot
+                    // be saved. These entries must not expose a half-repaired identity.
+                    foreach (ProjectManifest manifest in repaired)
+                        manifest.MetadataIssue = $"Needs metadata repair: could not save '{RegistryPath}'. {ex.Message}";
+                }
+            }
+            return projects.OrderByDescending(project => project.LastOpenedUtc).ToList();
+        }
+    }
 
     public static ProjectManifest? FindByPath(string masterPath)
     {
         string normalized = NormalizePath(masterPath);
-        return GetProjects().FirstOrDefault(project =>
+        ProjectManifest? project = GetProjects().FirstOrDefault(project =>
+            !string.IsNullOrWhiteSpace(project.MasterPath) &&
             string.Equals(NormalizePath(project.MasterPath), normalized, StringComparison.OrdinalIgnoreCase));
+        if (project is not null && project.MetadataIssue.Length > 0)
+            throw new InvalidOperationException(project.MetadataIssue);
+        return project;
     }
 
     public static ProjectManifest Register(string name, string masterPath, Guid? createdFromProjectId = null)
@@ -149,6 +226,10 @@ public static class ProjectRegistry_Service
     {
         lock (Sync)
         {
+            ProjectManifest current = RequireProject(manifest.ProjectId);
+            if (!string.Equals(current.Name, manifest.Name, StringComparison.OrdinalIgnoreCase) ||
+                !string.Equals(current.MasterPath, manifest.MasterPath, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The project registration changed. Reopen the project list.");
             DateTime openedUtc = DateTime.UtcNow;
             var preparedManifest = new ProjectManifest
             {
@@ -190,18 +271,17 @@ public static class ProjectRegistry_Service
     {
         lock (Sync)
         {
-            if (Project_Service.Instance.ActiveProject?.ProjectId == projectId)
+            ProjectManifest manifest = RequireProject(projectId);
+            if (Project_Service.Instance.ActiveProject?.ProjectId == projectId ||
+                string.Equals(Project_Service.Instance.ActiveProject?.Name, manifest.Name, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException(
                     "The active project cannot be relinked. Open another project before changing this project's folder.");
-            ProjectRegistryEntry entry = Registry.Projects.FirstOrDefault(project => project.ProjectId == projectId)
-                ?? throw new InvalidOperationException("The project is no longer registered.");
-            ProjectManifest manifest = TryLoadManifest(entry.Name)
-                ?? throw new InvalidOperationException("The project manifest is missing or unreadable.");
             string normalized = NormalizePath(masterPath);
             if (!Directory.Exists(normalized) ||
                 !string.Equals(Path.GetFileName(normalized), "master", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException("Select an existing FFX Master folder.");
             ProjectManifest? duplicate = GetProjects().FirstOrDefault(project => project.ProjectId != projectId &&
+                !string.IsNullOrWhiteSpace(project.MasterPath) &&
                 string.Equals(NormalizePath(project.MasterPath), normalized, StringComparison.OrdinalIgnoreCase));
             if (duplicate is not null)
                 throw new InvalidOperationException($"That Master folder is already registered as '{duplicate.Name}'.");
@@ -216,19 +296,32 @@ public static class ProjectRegistry_Service
     {
         lock (Sync)
         {
-            if (Project_Service.Instance.ActiveProject?.ProjectId == projectId)
+            ProjectManifest manifest = RequireProject(projectId);
+            if (Project_Service.Instance.ActiveProject?.ProjectId == projectId ||
+                string.Equals(Project_Service.Instance.ActiveProject?.Name, manifest.Name, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException(
                     "The active project cannot be forgotten. Open another project before forgetting this project.");
             ProjectRegistryEntry? entry = Registry.Projects.FirstOrDefault(project => project.ProjectId == projectId);
-            if (entry is null) return;
-            string source = GetProjectDirectory(entry.Name);
+            if (entry is null) throw new InvalidOperationException("The project is no longer registered. Reopen the project list.");
+            Guid? previousActiveProjectId = Registry.ActiveProjectId;
+            string source = Path.GetFullPath(GetProjectDirectory(ValidateName(entry.Name)));
+            string metadataRoot = Path.GetFullPath(ProgramMetadata_Service.RootPath);
+            string expectedParent = Path.GetFullPath(ProjectsRoot);
+            if (!string.Equals(Path.GetDirectoryName(source), expectedParent, StringComparison.OrdinalIgnoreCase) ||
+                NormalizePath(manifest.MasterPath).StartsWith(source + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(NormalizePath(manifest.MasterPath), source, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("The metadata location cannot be safely deleted without affecting project files.");
             string? destination = null;
             if (Directory.Exists(source))
             {
-                string archiveRoot = Path.Combine(ProgramMetadata_Service.RootPath, "removed-projects");
-                Directory.CreateDirectory(archiveRoot);
-                destination = Path.Combine(archiveRoot,
-                    $"{entry.Name}-{DateTime.UtcNow:yyyyMMddHHmmss}-{projectId:N}");
+                // Reject links before moving or recursively deleting metadata: a
+                // linked folder could point into the user's game files.
+                if ((File.GetAttributes(expectedParent) & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidOperationException("The projects metadata folder is linked and cannot be safely deleted.");
+                ValidateMetadataDeletion(source);
+                destination = Path.GetFullPath(Path.Combine(metadataRoot, $".forget-{Guid.NewGuid():N}"));
+                if (!string.Equals(Path.GetDirectoryName(destination), metadataRoot, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("The temporary metadata location is invalid.");
                 Directory.Move(source, destination);
             }
             try
@@ -240,9 +333,40 @@ public static class ProjectRegistry_Service
             catch
             {
                 Registry.Projects.Add(entry);
+                Registry.ActiveProjectId = previousActiveProjectId;
                 if (destination is not null && Directory.Exists(destination) && !Directory.Exists(source))
                     Directory.Move(destination, source);
                 throw;
+            }
+            // Only destroy the temporary copy once the registry removal is saved.
+            // If cleanup fails, report its location instead of silently archiving it.
+            if (destination is not null)
+            {
+                try { Directory.Delete(destination, true); }
+                catch (Exception ex)
+                {
+                    throw new IOException("The project was removed from the list, but some metadata could not be deleted. " +
+                        $"Remaining metadata is at '{destination}'. Your Master folder was not changed. {ex.Message}", ex);
+                }
+            }
+        }
+    }
+
+    private static void ValidateMetadataDeletion(string directory)
+    {
+        var pending = new Stack<string>();
+        pending.Push(directory);
+        while (pending.Count > 0)
+        {
+            string current = pending.Pop();
+            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidOperationException("Metadata contains a linked folder and cannot be safely deleted: " + current);
+            foreach (string path in Directory.EnumerateFileSystemEntries(current))
+            {
+                FileAttributes attributes = File.GetAttributes(path);
+                if ((attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new InvalidOperationException("Metadata contains a linked file or folder and cannot be safely deleted: " + path);
+                if ((attributes & FileAttributes.Directory) != 0) pending.Push(path);
             }
         }
     }
@@ -321,7 +445,7 @@ public static class ProjectRegistry_Service
                 string validatedName = ValidateName(manifest.Name);
                 if (!string.Equals(Path.GetFileName(directory), validatedName, StringComparison.OrdinalIgnoreCase))
                     continue;
-                if (registry.Projects.Any(entry => entry.ProjectId == manifest.ProjectId ||
+                if (registry.Projects.Any(entry =>
                     string.Equals(entry.Name, validatedName, StringComparison.OrdinalIgnoreCase))) continue;
                 registry.Projects.Add(new ProjectRegistryEntry
                     { ProjectId = manifest.ProjectId, Name = validatedName });
@@ -337,9 +461,15 @@ public static class ProjectRegistry_Service
         try
         {
             string path = Path.Combine(GetProjectDirectory(ValidateName(projectName)), "manifest.json");
-            return File.Exists(path)
+            ProjectManifest? manifest = File.Exists(path)
                 ? JsonSerializer.Deserialize<ProjectManifest>(File.ReadAllText(path), JsonOptions)
                 : null;
+            if (manifest is null || manifest.SchemaVersion != 1 || manifest.ProjectId == Guid.Empty ||
+                !string.Equals(ValidateName(manifest.Name), projectName, StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrWhiteSpace(manifest.MasterPath) || !Path.IsPathFullyQualified(manifest.MasterPath))
+                return null;
+            NormalizePath(manifest.MasterPath);
+            return manifest;
         }
         catch (Exception ex)
         {
@@ -349,6 +479,19 @@ public static class ProjectRegistry_Service
     }
 
     private static string GetProjectDirectory(string name) => Path.Combine(ProjectsRoot, name);
+    private static ProjectManifest RequireProject(Guid projectId)
+    {
+        List<ProjectManifest> matches = GetProjects().Where(project => project.ProjectId == projectId).ToList();
+        if (matches.Count == 0)
+            throw new InvalidOperationException("The project is no longer registered. Reopen the project list.");
+        foreach (ProjectManifest project in matches)
+        {
+            if (project.MetadataIssue.Length > 0) throw new InvalidOperationException(project.MetadataIssue);
+        }
+        if (matches.Count != 1)
+            throw new InvalidOperationException($"Needs metadata repair: duplicate project identities in '{ProjectsRoot}'.");
+        return matches[0];
+    }
     private static string NormalizePath(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
     private static void SaveRegistry() => WriteJsonAtomic(RegistryPath, Registry);
 

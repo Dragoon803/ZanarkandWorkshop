@@ -181,7 +181,6 @@
 									<local:Property_Template Margin="5" Property_Label="Confuse" Property_Value="{Binding MonsterStatSheet.StatusResistance.Confuse}" BorderWidth="200" ValueBorderWidth="50"/>
 									<local:Property_Template Margin="5" Property_Label="Berserk" Property_Value="{Binding MonsterStatSheet.StatusResistance.Berserk}" BorderWidth="200" ValueBorderWidth="50"/>
 									<local:Property_Template Margin="5" Property_Label="Provoke" Property_Value="{Binding MonsterStatSheet.StatusResistance.Provoke}" BorderWidth="200" ValueBorderWidth="50"/>
-									<local:Property_Template Margin="5" Property_Label="Threaten" Property_Value="{Binding MonsterStatSheet.StatusResistance.Threaten}" BorderWidth="200" ValueBorderWidth="50"/>
 									<local:Property_Template Margin="5" Property_Label="Sleep" Property_Value="{Binding MonsterStatSheet.StatusResistance.Sleep}" BorderWidth="200" ValueBorderWidth="50"/>
 									<local:Property_Template Margin="5" Property_Label="Silence" Property_Value="{Binding MonsterStatSheet.StatusResistance.Silence}" BorderWidth="200" ValueBorderWidth="50"/>
 									<local:Property_Template Margin="5" Property_Label="Darkness" Property_Value="{Binding MonsterStatSheet.StatusResistance.Darkness}" BorderWidth="200" ValueBorderWidth="50"/>
@@ -196,6 +195,12 @@
 									<local:Property_Template Margin="5" Property_Label="Haste" Property_Value="{Binding MonsterStatSheet.StatusResistance.Haste}" BorderWidth="200" ValueBorderWidth="50"/>
 									<local:Property_Template Margin="5" Property_Label="Slow" Property_Value="{Binding MonsterStatSheet.StatusResistance.Slow}" BorderWidth="200" ValueBorderWidth="50"/>
 								</WrapPanel>
+								<Label FontSize="20" FontWeight="Bold">Base Success Chance</Label>
+								<WrapPanel>
+									<local:Property_Template Margin="5" Property_Label="Threaten (%)" Property_Value="{Binding MonsterStatSheet.StatusResistance.Threaten}" BorderWidth="200" ValueBorderWidth="50"
+										ToolTip.Tip="Threaten uses a base success chance, not resistance. 0 = immune; 100 = 100% base chance."/>
+								</WrapPanel>
+								<TextBlock Margin="15,0,15,10" TextWrapping="Wrap" Text="Threaten: 0 = immune; 100 = 100% base success chance."/>
 								<Label FontSize="20" FontWeight="Bold">Auto</Label>
 								<Separator/>
 								<Label>Permanent</Label>
@@ -302,7 +307,7 @@
 							<StackPanel>
 								<WrapPanel>
 									<local:Property_Template Margin="5" Property_Label="Monster Id" Property_Value="{Binding MonsterStatSheet.MonsterId}" Maximum="65535" MaxInputLength="5" BorderWidth="200" ValueBorderWidth="50"/>
-									<local:Property_Template Margin="5" Property_Label="Arena Id" Property_Value="{Binding MonsterStatSheet.ArenaId}" Minimum="-128" Maximum="127" MaxInputLength="4" BorderWidth="200" ValueBorderWidth="50"/>
+									<local:Property_Template Margin="5" Property_Label="Arena Id" Property_Value="{Binding MonsterStatSheet.ArenaId}" Minimum="0" Maximum="65535" MaxInputLength="5" BorderWidth="200" ValueBorderWidth="50"/>
 								</WrapPanel>
 								<WrapPanel>
 									<local:Property_Template Margin="5" Property_Label="Model Id" Property_Value="{Binding MonsterStatSheet.ModelId}" Maximum="65535" MaxInputLength="5" BorderWidth="200" ValueBorderWidth="50"/>
@@ -340,8 +345,7 @@
 								</WrapPanel>
 								<WrapPanel>
 									<local:Property_Template Margin="5" Property_Label="Gil Steal Amount (x100)" Property_Value="{Binding MonsterLoot.Unk1}" BorderWidth="250" ValueBorderWidth="50"/>
-									<local:Property_Template Margin="5" Property_Label="Monster Arena Price (unused)" Property_Value="{Binding MonsterLoot.Unk2}" BorderWidth="300" ValueBorderWidth="50"/>
-									<local:Property_Template Margin="5" Property_Label="Unk" Property_Value="{Binding MonsterLoot.Unk3}" BorderWidth="200" ValueBorderWidth="50"/>
+									<local:Property_Template Margin="5" Property_Label="Arena Price (unused)" Property_Value="{Binding MonsterLoot.ArenaPrice}" Minimum="0" Maximum="4294967295" MaxInputLength="10" BorderWidth="300" ValueBorderWidth="100" ToolTip.Tip="Price stored in this monster's loot data. Use Monster Arena Editor to change the active fight cost."/>
 								</WrapPanel>
 							</StackPanel>
 						</Expander>
@@ -410,7 +414,8 @@
 									<Label VerticalAlignment="Center" Content="{Binding MonsterLoot.NoticeAbis}" />
 								</WrapPanel>
 
-								<Border Margin="5" Padding="5" BorderThickness="1" BorderBrush="AliceBlue" CornerRadius="5">
+								<Grid Margin="0,10,0,0" RowDefinitions="Auto,Auto">
+								<Border Grid.Row="1" Margin="5,8,5,5" Padding="5" BorderThickness="1" BorderBrush="AliceBlue" CornerRadius="5">
 									<TabControl>
 										<TabItem Header="Tidus">
 											<WrapPanel>
@@ -607,11 +612,14 @@
 													<local:AutoAbilityDrop_Template Margin="5" AbilityLabel="Ability 8" Ability="{Binding MonsterLoot.RikkuArmors[7]}"/>
 												</StackPanel>
 											</WrapPanel>
-										</TabItem>																				
+										</TabItem>
 
 									</TabControl>
 								</Border>
-								
+								<Button Content="Replace Multiple" HorizontalAlignment="Center" VerticalAlignment="Top"
+								        Click="Button_ReplaceMultipleLootAbilities"/>
+								</Grid>
+
 							</StackPanel>
 						</Expander>
 					</StackPanel>
@@ -621,26 +629,40 @@
 
 			<!-- MONSTER ATEL AI -->
 			<TabItem Header="Battle Script">
-				<Grid RowDefinitions="Auto,*,Auto" Margin="5" MinHeight="0">
+				<Grid x:Name="AiBattleLayout" RowDefinitions="Auto,*,Auto" Margin="5" MinHeight="0" ClipToBounds="True">
 					<Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,5">
+						<StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="14">
+							<StackPanel Width="390">
+								<TextBlock Margin="0,0,0,3">Worker:</TextBlock>
+								<ComboBox x:Name="AiWorkerList" Width="390" Height="28" MinWidth="0" SelectionChanged="AiWorker_SelectionChanged" HorizontalAlignment="Stretch">
+									<ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding ShortDisplay}" MaxWidth="350" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate>
+								</ComboBox>
+							</StackPanel>
+							<StackPanel Width="240">
+								<TextBlock Margin="0,0,0,3">Function:</TextBlock>
+								<ComboBox x:Name="AiFunctionOptions" Width="240" Height="28" MinWidth="0" SelectionChanged="AiFunction_SelectionChanged" HorizontalAlignment="Stretch">
+									<ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate>
+								</ComboBox>
+							</StackPanel>
+						</StackPanel>
 						<TextBlock x:Name="AiSummaryText" Grid.Column="0" Text="{Binding AiSummary}" IsVisible="False"/>
-						<WrapPanel Grid.Column="1" Classes="compactLower" Orientation="Horizontal" HorizontalAlignment="Right">
-							<Button x:Name="AiRevertButton" Margin="0,2,6,2" Click="Button_RestoreOriginalAi" Background="#6B2525" ToolTip.Tip="Discard all Battle Script changes made since this monster was opened, then save the restored script.">Revert</Button>
+						<WrapPanel Grid.Column="1" Classes="compactLower" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+							<CheckBox x:Name="AiManualMode" Content="Byte Edit Mode" Margin="12,0,14,0" VerticalAlignment="Center" Checked="AdvancedHexChanged" Unchecked="AdvancedHexChanged"/>
 						</WrapPanel>
 					</Grid>
-					<Grid Grid.Row="1" ColumnDefinitions="480,*" MinHeight="0">
+					<Grid x:Name="AiWorkspace" Grid.Row="1" ColumnDefinitions="0,*" MinHeight="0" ClipToBounds="True">
 						<Grid.RowDefinitions>
-							<RowDefinition Height="190" MinHeight="185"/>
-							<RowDefinition Height="6"/>
-							<RowDefinition Height="*" MinHeight="150"/>
+							<RowDefinition Height="0"/>
+							<RowDefinition Height="0"/>
+							<RowDefinition Height="*"/>
 						</Grid.RowDefinitions>
-						<Border Classes="compactAiViews" Grid.Column="0" Grid.Row="0" Margin="0,0,5,0" BorderBrush="Gray" BorderThickness="1" Padding="5" MinHeight="185" ClipToBounds="True">
+						<Border IsVisible="False" Classes="compactAiViews" Grid.Column="0" Grid.Row="0" Margin="0,0,5,0" BorderBrush="Gray" BorderThickness="1" Padding="5" MinHeight="185" ClipToBounds="True">
 							<Grid RowDefinitions="Auto,*" MinHeight="0" ClipToBounds="True">
 								<Border Grid.Row="0" Background="#111111" BorderBrush="#D95252" BorderThickness="0,0,0,3" Padding="5,3"><TextBlock FontSize="14" FontWeight="Bold" ToolTip.Tip="Select a worker to view only its scripts and instructions.">Workers</TextBlock></Border>
-								<ListBox x:Name="AiWorkerList" Grid.Row="1" MinHeight="0" SelectionChanged="AiWorker_SelectionChanged" Tapped="AiWorker_Tapped" ScrollViewer.VerticalScrollBarVisibility="Auto"><ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ListBox.ItemTemplate></ListBox>
+
 							</Grid>
 						</Border>
-						<GridSplitter Grid.Column="0" Grid.Row="1" Margin="0,1,5,1" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+						<GridSplitter IsVisible="False" Grid.Column="0" Grid.Row="1" Margin="0,1,5,1" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Center"
 								ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Background="#666666" Cursor="SizeNorthSouth"/>
 						<Border Classes="compactAiViews" Grid.Column="1" Grid.Row="0" Grid.RowSpan="3" Margin="5,0,0,0" BorderBrush="Gray" BorderThickness="1" Padding="5">
 							<Grid x:Name="AiLogicViewsGrid">
@@ -652,15 +674,15 @@
 								<Grid x:Name="AiStatementPane" Grid.Row="0" RowDefinitions="Auto,*" MinHeight="0">
 								<Border x:Name="AiStatementHeader" Grid.Row="0" MinHeight="30" Background="#111111" BorderBrush="#D95252" BorderThickness="0,0,0,2" Padding="5,2">
 									<Grid ColumnDefinitions="Auto,Auto,*,Auto" VerticalAlignment="Center">
-										<TextBlock Grid.Column="0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" ToolTip.Tip="Select a logic statement to view and edit its complete byte sequence.">Battle Logic</TextBlock>
+										<TextBlock Grid.Column="0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" ToolTip.Tip="Select a line to edit what it does.">Battle Logic</TextBlock>
 										<Border Grid.Column="1" Width="1" Height="20" Margin="5,0" Background="#666666"/>
 										<WrapPanel x:Name="AiStatementActions" Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
 											<TextBlock x:Name="AiCopiedStatementText" IsVisible="False"/>
-											<Button Margin="0,0,2,0" Padding="5,2" FontSize="12" Click="Button_CopyStatement" ToolTip.Tip="Copy the selected logic statement.">Copy</Button>
-											<Button Margin="0,0,2,0" Padding="5,2" FontSize="12" Click="Button_PasteStatement" ToolTip.Tip="Replace the selected logic with the copied statement when their sizes match.">Paste</Button>
-											<Button Margin="0,0,2,0" Padding="5,2" FontSize="12" Click="Button_InsertStatementBefore" ToolTip.Tip="Insert the copied statement before the selected logic.">Insert Before</Button>
-											<Button Margin="0,0,2,0" Padding="5,2" FontSize="12" Click="Button_InsertStatementAfter" ToolTip.Tip="Insert the copied statement after the selected logic.">Insert After</Button>
-											<Button Padding="5,2" FontSize="12" Click="Button_DeleteStatement" Background="#6B2525" ToolTip.Tip="Delete the selected statement when it is safe to do so.">Delete</Button>
+											<Button x:Name="AiAddLineButton" Click="BeginAddLine" Padding="5,2" Margin="0,0,4,0">Add New Line</Button><Button x:Name="AiReplaceLineButton" Click="BeginReplaceLine" Padding="5,2" Margin="0,0,4,0">Change Operation</Button><Button Margin="0,0,2,0" Padding="5,2" FontSize="12" x:Name="AiCopyLineButton" Click="Button_CopyStatement" ToolTip.Tip="Copy the selected Battle Logic line.">Copy</Button>
+											<Button Margin="0,0,2,0" Padding="5,2" FontSize="12" x:Name="AiPasteLineButton" Click="Button_PasteStatement" ToolTip.Tip="Replace the selected lines with the copied lines.">Paste Over</Button>
+											<Button Margin="0,0,2,0" Padding="5,2" FontSize="12" x:Name="AiInsertBeforeButton" Click="Button_InsertStatementBefore" ToolTip.Tip="Insert copied lines before the selection.">Paste Before</Button>
+											<Button Margin="0,0,2,0" Padding="5,2" FontSize="12" x:Name="AiInsertAfterButton" Click="Button_InsertStatementAfter" ToolTip.Tip="Insert copied lines after the selection.">Paste After</Button>
+											<Button Padding="5,2" FontSize="12" x:Name="AiDeleteLineButton" Click="Button_DeleteStatement" Background="#6B2525" ToolTip.Tip="Delete the selected line when it is safe to do so.">Delete</Button>
 										</WrapPanel>
 										<CheckBox x:Name="AiHideStatements" Grid.Column="3" Margin="4,0,0,0" VerticalAlignment="Center" Content="Hide" Checked="AiStatementVisibility_Changed" Unchecked="AiStatementVisibility_Changed"/>
 									</Grid>
@@ -674,7 +696,7 @@
 								<Grid x:Name="AiInstructionPane" Grid.Row="2" RowDefinitions="Auto,*" MinHeight="0">
 								<Border x:Name="AiInstructionHeader" Grid.Row="0" MinHeight="30" Background="#111111" BorderBrush="#D95252" BorderThickness="0,0,0,2" Padding="5,2">
 									<Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-										<TextBlock Grid.Column="0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" ToolTip.Tip="Choose a single instruction to inspect or modify its operand.">Script Instructions</TextBlock>
+										<TextBlock Grid.Column="0" FontSize="14" FontWeight="Bold" VerticalAlignment="Center" ToolTip.Tip="Select an instruction to view or edit its value.">Script Instructions</TextBlock>
 										<CheckBox x:Name="AiHideInstructions" Grid.Column="1" VerticalAlignment="Center" Content="Hide" Checked="AiInstructionVisibility_Changed" Unchecked="AiInstructionVisibility_Changed"/>
 									</Grid>
 								</Border>
@@ -684,17 +706,17 @@
 								</Grid>
 							</Grid>
 						</Border>
-						<Border Grid.Column="0" Grid.Row="2" Margin="0,0,5,0" BorderBrush="Gray" BorderThickness="1" Padding="5" MinWidth="480" MinHeight="150">
+						<Border x:Name="AiAdvancedHexPane" IsVisible="False" Grid.Column="0" Grid.Row="2" Margin="0,0,5,0" BorderBrush="Gray" BorderThickness="1" Padding="5" MinWidth="480" MinHeight="150">
 						<Grid RowDefinitions="Auto,Auto,*"><Border Grid.Row="0" Background="#111111" BorderBrush="#D95252" BorderThickness="0,0,0,3" Padding="7,4">
 							<Grid ColumnDefinitions="*,Auto,Auto">
 								<TextBlock Grid.Column="0" FontSize="15" FontWeight="Bold" VerticalAlignment="Center">Complete Battle Script (Hex)</TextBlock>
 								<Button x:Name="AiRestoreRejectedHexButton" Grid.Column="1" Margin="0,0,7,0"
 										HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="13" Padding="9,3"
 										IsVisible="False" Click="Button_RestoreRejectedAiHex"
-										ToolTip.Tip="Restore the most recent manual hex edit that was rejected during validation.">Restore Rejected Edit</Button>
+										ToolTip.Tip="Bring back your last rejected hex edit so you can correct it.">Restore Rejected Edit</Button>
 								<Button x:Name="AiApplyHexButton" Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center"
 										FontSize="13" Padding="9,3" IsEnabled="False" Click="Button_ValidateAi"
-										ToolTip.Tip="Apply edits made directly in the hex view and refresh Battle Logic and Script Instructions. This does not save the monster file.">Apply Hex Changes</Button>
+										ToolTip.Tip="Check and apply your hex edits. Use Save to write them to the monster file.">Apply Hex Changes</Button>
 							</Grid>
 						</Border>
 							<Border Grid.Row="1" Background="#111111" ClipToBounds="True" Padding="4,2">
@@ -723,44 +745,13 @@
 							</Grid></Grid>
 						</Border>
 					</Grid>
-					<TabControl x:Name="AiUtilityTabs" Classes="compactLower utilityDock" Grid.Row="2" MinHeight="150" Margin="0,6,0,0" SelectionChanged="AiUtilityTabs_SelectionChanged">
+					<TabControl x:Name="AiUtilityTabs" Classes="compactLower utilityDock" Grid.Row="2" MinHeight="0" ClipToBounds="True" Margin="0,6,0,0" SelectionChanged="AiUtilityTabs_SelectionChanged">
 						<TabItem Header="Script Editor">
-							<ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+							<Grid RowDefinitions="*,Auto" MinHeight="0">
+                            <ScrollViewer x:Name="AiOperandScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
 								<Border BorderBrush="#666666" BorderThickness="1" Background="#111111" Padding="10,7">
 									<Grid x:Name="AiEditorPanel" RowDefinitions="Auto,Auto,Auto">
 										<WrapPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Stretch">
-											<WrapPanel x:Name="AiWorkerEditorPanel" Orientation="Horizontal" IsVisible="False">
-												<WrapPanel x:Name="AiWorkerJumpNavigationPanel" Orientation="Horizontal">
-												<StackPanel Width="240" Margin="4,0">
-													<TextBlock Margin="0,0,0,3">Function:</TextBlock>
-													<ComboBox x:Name="AiFunctionOptions" Width="240" Height="28" MinWidth="0" SelectionChanged="AiFunction_SelectionChanged" HorizontalAlignment="Stretch">
-														<ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate>
-													</ComboBox>
-												</StackPanel>
-												<StackPanel Width="192" Margin="4,0">
-													<TextBlock Margin="0,0,0,3">Jump:</TextBlock>
-													<ComboBox x:Name="AiWorkerJumpOptions" Width="192" Height="28" MinWidth="0" HorizontalAlignment="Stretch" SelectionChanged="AiWorkerJump_SelectionChanged" DropDownClosed="AiWorkerJump_DropDownClosed">
-														<ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate>
-													</ComboBox>
-												</StackPanel>
-											<Button x:Name="AiWorkerJumpButton" Width="90" Height="28" Margin="4,20,4,0" Padding="8,2" Click="Button_GoToWorkerJump">Go to Jump</Button>
-											<Button x:Name="AiChangeWorkerJumpButton" Width="150" Height="28" Margin="4,20,4,0" Padding="8,2" Click="Button_BeginWorkerJumpDestination" ToolTip.Tip="Enter destination-picking mode for the selected jump-table entry.">Choose Destination</Button>
-											<Button x:Name="AiAddWorkerJumpButton" Width="100" Height="28" Margin="4,20,4,0" Padding="8,2" Click="Button_BeginAddWorkerJump" ToolTip.Tip="Append a jump-table entry to this worker and choose its destination.">Add Jump</Button>
-											<Button x:Name="AiAddWorkerVariableButton" Width="112" Height="28" Margin="4,20,4,0" Padding="8,2" Click="Button_AddWorkerVariable" ToolTip.Tip="Append an uninitialized variable slot to this worker.">Add Variable</Button>
-											<StackPanel x:Name="AiReturnOnlyManualInsertPanel" Margin="8,0,4,0" HorizontalAlignment="Left" IsVisible="False">
-												<TextBlock Margin="0,0,0,3">Manual code (hex):</TextBlock>
-												<StackPanel Orientation="Horizontal" Spacing="6">
-													<TextBox x:Name="AiReturnOnlyManualCodeText" Width="210" Height="28" Watermark="AE 01 00 B5 10 70" FontFamily="Consolas"/>
-													<Button Height="28" Padding="12,2" Click="Button_InsertManualCodeBeforeReturn">Insert Before RETURN</Button>
-												</StackPanel>
-											</StackPanel>
-												</WrapPanel>
-											<StackPanel x:Name="AiJumpDestinationPicker" Orientation="Horizontal" Margin="8,18,4,0" Spacing="6" IsVisible="False">
-												<TextBlock x:Name="AiJumpDestinationPickerText" Width="300" VerticalAlignment="Center" Foreground="#FFB35C" TextWrapping="Wrap"/>
-												<Button x:Name="AiApplyJumpDestinationButton" Width="72" Height="28" Click="Button_ApplyWorkerJumpDestination" IsEnabled="False">Apply</Button>
-												<Button Width="72" Height="28" Click="Button_CancelWorkerJumpDestination">Cancel</Button>
-											</StackPanel>
-											</WrapPanel>
 											<StackPanel x:Name="AiReferenceTypeEditor" Width="190" Margin="4,0" IsVisible="False">
 												<TextBlock x:Name="AiReferenceTypeLabel" Margin="0,0,0,3" HorizontalAlignment="Left">Reference type:</TextBlock>
 												<ComboBox x:Name="AiReferenceTypeOptions" Width="190" HorizontalAlignment="Stretch"
@@ -770,7 +761,7 @@
 												<TextBlock x:Name="AiMeaningLabel" Margin="0,0,0,3" HorizontalAlignment="Left" IsVisible="False">Target:</TextBlock>
 												<ComboBox x:Name="AiMeaningOptions" Width="260" HorizontalAlignment="Stretch" IsVisible="False" SelectionChanged="AiMeaning_SelectionChanged" DropDownOpened="AiMeaning_DropDownOpened"/>
 											</StackPanel>
-											<Button x:Name="AiInstructionJumpButton" Width="105" Margin="4,20,4,0" HorizontalAlignment="Left" Click="Button_JumpToDestination" IsVisible="False">Go to Jump</Button>
+											<Button x:Name="AiInstructionJumpButton" Width="140" Margin="4,20,4,0" HorizontalAlignment="Left" Click="Button_JumpToDestination" IsVisible="False">Go to Destination</Button>
 											<StackPanel x:Name="AiManualOperandEditor" Width="190" Margin="4,0" Orientation="Vertical" HorizontalAlignment="Left" IsVisible="False">
 												<StackPanel Orientation="Horizontal" Margin="0,0,0,3">
 											<TextBlock>Manual Editing: (Hex)</TextBlock>
@@ -781,13 +772,50 @@
 										<StackPanel x:Name="AiFloatEditor" Grid.Row="1" Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Left" Margin="4,6,0,0" IsVisible="False">
 											<TextBlock x:Name="AiFloatInfoText" VerticalAlignment="Center" Margin="0,0,8,0">Shared float:</TextBlock>
 											<TextBox x:Name="AiFloatValueText" Width="150" Watermark="4.0" FontFamily="Consolas"/>
-											<TextBlock x:Name="AiFloatWarningText" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#FFB35C" FontWeight="Bold"/>
+<TextBlock Classes="infoNote" x:Name="AiFloatWarningText" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="Bold"/>
 										</StackPanel>
 										<StackPanel x:Name="AiGroupEditorPanel" Grid.Row="2" Grid.Column="0" Orientation="Vertical" HorizontalAlignment="Stretch" Margin="0,0,0,0" Spacing="6" IsVisible="False"/>
 									</Grid>
 								</Border>
 							</ScrollViewer>
+                            <Border Grid.Row="1" Background="#111111" BorderBrush="#666666" BorderThickness="1,0,1,1" Padding="10,7" IsVisible="{Binding IsVisible, ElementName=AiReadableFooter}">
+                                <StackPanel x:Name="AiReadableFooter" Spacing="6" IsVisible="False"/>
+                            </Border>
+                            </Grid>
 						</TabItem>
+						<TabItem x:Name="AiWorkerSetupTab" Header="Worker Setup">
+<ScrollViewer MaxHeight="360" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+<Border BorderBrush="#666666" BorderThickness="1" Background="#111111" Padding="10,7">
+<WrapPanel x:Name="AiWorkerEditorPanel" Orientation="Horizontal" IsVisible="False">
+												<WrapPanel x:Name="AiWorkerJumpNavigationPanel" Orientation="Horizontal">
+
+												<StackPanel Width="192" Margin="4,0">
+													<TextBlock Margin="0,0,0,3">Jump:</TextBlock>
+													<ComboBox x:Name="AiWorkerJumpOptions" Width="192" Height="28" MinWidth="0" HorizontalAlignment="Stretch" SelectionChanged="AiWorkerJump_SelectionChanged" DropDownClosed="AiWorkerJump_DropDownClosed">
+														<ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate>
+													</ComboBox>
+												</StackPanel>
+											<Button x:Name="AiWorkerJumpButton" MinWidth="140" Height="28" Margin="4,20,4,0" Padding="8,2" Click="Button_GoToWorkerJump">Go to Destination</Button>
+											<Button x:Name="AiChangeWorkerJumpButton" Width="150" Height="28" Margin="4,20,4,0" Padding="8,2" Click="Button_BeginWorkerJumpDestination" ToolTip.Tip="Choose the line this jump should go to.">Choose Destination</Button>
+											<Button x:Name="AiAddWorkerJumpButton" Width="100" Height="28" Margin="4,20,4,0" Padding="8,2" Click="Button_BeginAddWorkerJump" ToolTip.Tip="Add a jump to this worker, then choose where it goes.">Add Jump</Button>
+											<Button x:Name="AiRemoveJumpButton" Click="RemoveSelectedJump" Margin="4,20,4,0" Height="28">Remove Jump</Button><Button x:Name="AiSetFunctionEntryButton" Click="SetFunctionEntryToLine" Margin="4,20,4,0" Height="28" ToolTip.Tip="Make this function start at the selected Battle Logic line.">Set Function Start</Button><Button x:Name="AiAddWorkerVariableButton" Width="112" Height="28" Margin="4,20,4,0" Padding="8,2" Click="Button_AddWorkerVariable" ToolTip.Tip="Adds a new variable to this worker. Assign it a value before using it.">Add Variable</Button>
+											<StackPanel x:Name="AiReturnOnlyManualInsertPanel" Margin="8,0,4,0" HorizontalAlignment="Left" IsVisible="False">
+												<TextBlock Margin="0,0,0,3">Manual code (hex):</TextBlock>
+												<StackPanel Orientation="Horizontal" Spacing="6">
+													<TextBox x:Name="AiReturnOnlyManualCodeText" Width="210" Height="28" Watermark="AE 01 00 B5 10 70" FontFamily="Consolas"/>
+													<Button Height="28" Padding="12,2" Click="Button_InsertManualCodeBeforeReturn">Insert Before RETURN</Button>
+												</StackPanel>
+											</StackPanel>
+												</WrapPanel>
+											<StackPanel x:Name="AiJumpDestinationPicker" Orientation="Horizontal" Margin="8,18,4,0" Spacing="6" IsVisible="False">
+<TextBlock Classes="infoNote" x:Name="AiJumpDestinationPickerText" Width="300" VerticalAlignment="Center" TextWrapping="Wrap"/>
+												<Button x:Name="AiApplyJumpDestinationButton" Width="72" Height="28" Click="Button_ApplyWorkerJumpDestination" IsEnabled="False">Apply</Button>
+												<Button Width="72" Height="28" Click="Button_CancelWorkerJumpDestination">Cancel</Button>
+											</StackPanel>
+											</WrapPanel>
+</Border>
+</ScrollViewer>
+</TabItem>
 						<TabItem Header="Find &amp; Replace">
 							<Border BorderBrush="#666666" BorderThickness="1" Background="#111111" Padding="10">
 								<WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -808,7 +836,7 @@
 							</Border>
 						</TabItem>
 					</TabControl>
-					<StackPanel Grid.Row="2" ZIndex="12" Margin="248,21,12,0"
+					<StackPanel Grid.Row="2" ZIndex="12" Margin="375,21,12,0"
 								HorizontalAlignment="Left" VerticalAlignment="Top">
 						<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
 							<Border x:Name="AiMessagesAttentionIndicator" BorderThickness="0,0,0,2"
@@ -825,7 +853,8 @@
 									<Button x:Name="AiMessageDetailsButton" Margin="4,0,0,0" Padding="2,0" FontSize="12"
 											Foreground="#70B7FF" Background="Transparent" BorderThickness="0"
 											Cursor="Hand" IsVisible="False" Click="Button_ShowMessageDetails"
-											ToolTip.Tip="Open a full explanation in a separate window.">click here for more details</Button>
+											ToolTip.Tip="Open the full message and suggested next steps.">View Details</Button>
+                                    <Button x:Name="AiDismissMessageButton" Margin="6,0,0,0" Padding="4,0" FontSize="12" IsVisible="False" Click="Button_DismissMessage" ToolTip.Tip="Hide this message. The issue remains until you fix it.">Dismiss</Button>
 									<TextBlock x:Name="AiSelectedInstructionText" IsVisible="False" Text=""/>
 								</StackPanel>
 							</Border>
@@ -835,7 +864,6 @@
 								Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Spacing="5" Margin="0,9,12,0">
 						<Button Click="Button_ApplyManualOperand" IsVisible="{Binding IsVisible, ElementName=AiManualOperandEditor}">Apply Manual Changes</Button>
 						<Button Click="Button_ApplyFloatValue" IsVisible="{Binding IsVisible, ElementName=AiFloatEditor}">Apply Shared Float</Button>
-						<Button x:Name="AiGroupApplyButton" Click="Button_ApplyGroupChanges" IsVisible="False">Apply Group Changes</Button>
 					</StackPanel>
 				</Grid>
 			</TabItem>

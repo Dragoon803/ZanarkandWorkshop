@@ -20,8 +20,10 @@ internal sealed class KnownProjects_Window : Window
     {
         public string Name => Manifest.Name;
         public string Path => Manifest.MasterPath;
-        public bool Available => Project_Service.IsPathValid(Manifest.MasterPath);
-        public string Status => Available ? "Ready" : "Master folder missing — relink or remove this entry";
+        public bool NeedsRepair => Manifest.MetadataIssue.Length > 0;
+        public bool Available => !NeedsRepair && Project_Service.IsPathValid(Manifest.MasterPath);
+        public string Status => NeedsRepair ? Manifest.MetadataIssue :
+            Available ? "Ready" : "Master folder missing — relink or remove this entry";
     }
 
     private readonly ListBox _projects;
@@ -126,22 +128,24 @@ internal sealed class KnownProjects_Window : Window
     private void RefreshActions()
     {
         bool selected = _projects.SelectedItem is ProjectItem;
+        bool needsRepair = _projects.SelectedItem is ProjectItem { NeedsRepair: true };
         bool active = _projects.SelectedItem is ProjectItem item &&
             Project_Service.Instance.ActiveProject?.ProjectId == item.Manifest.ProjectId;
         _open.IsEnabled = _projects.SelectedItem is ProjectItem { Available: true };
-        _relink.IsEnabled = selected && !active;
-        _remove.IsEnabled = selected && !active;
+        _relink.IsEnabled = selected && !active && !needsRepair;
+        _remove.IsEnabled = selected && !active && !needsRepair;
         ToolTip.SetTip(_relink, active
             ? "Open another project before changing this project's folder."
             : "Choose a new Master folder for this project.");
         ToolTip.SetTip(_remove, active
             ? "Open another project before forgetting this project."
-            : "Remove this project from the known-project list without deleting its files.");
+            : "Forget this project and delete its Workshop metadata. Master files are kept.");
     }
 
     private async Task RelinkSelectionAsync()
     {
         if (_projects.SelectedItem is not ProjectItem item) return;
+        if (item.NeedsRepair) return;
         if (Project_Service.Instance.ActiveProject?.ProjectId == item.Manifest.ProjectId)
         {
             await RecoveryNotice_Window.Show(this, "Active project cannot be relinked",
@@ -169,6 +173,7 @@ internal sealed class KnownProjects_Window : Window
     private async Task RemoveSelectionAsync()
     {
         if (_projects.SelectedItem is not ProjectItem item) return;
+        if (item.NeedsRepair) return;
         if (Project_Service.Instance.ActiveProject?.ProjectId == item.Manifest.ProjectId)
         {
             await RecoveryNotice_Window.Show(this, "Active project cannot be forgotten",
@@ -176,11 +181,12 @@ internal sealed class KnownProjects_Window : Window
             return;
         }
         bool confirmed = await AiRevertConfirmationWindow.Show(this,
-            "Forget This Project?",
-            $"Zanarkand Workshop will forget '{item.Name}' and stop showing it as a known project.",
+            "Delete Project Metadata?",
+            $"Forget '{item.Name}' and permanently delete its saved project details and editor-only settings, including custom Sphere Grid colors?",
             item.Path,
-            "Forget Project",
-            "The FFX Master folder and its files will not be deleted. Workshop metadata will be archived for recovery.");
+            "Delete Metadata",
+            "Your Master folder and modded game files will not be deleted. You can register the project again, but deleted editor settings will not return.",
+            cancelIsDefault: true);
         if (!confirmed) return;
         try
         {
@@ -192,7 +198,12 @@ internal sealed class KnownProjects_Window : Window
         }
         catch (System.Exception ex)
         {
-            await RecoveryNotice_Window.Show(this, "Project could not be removed", ex.Message, item.Path, false);
+            _manifests.Clear();
+            _manifests.AddRange(ProjectRegistry_Service.GetProjects());
+            _projects.ItemsSource = MakeItems();
+            _projects.SelectedIndex = _manifests.Count == 0 ? -1 : 0;
+            RefreshActions();
+            await RecoveryNotice_Window.Show(this, "Metadata deletion could not finish", ex.Message, item.Path, false);
         }
     }
 

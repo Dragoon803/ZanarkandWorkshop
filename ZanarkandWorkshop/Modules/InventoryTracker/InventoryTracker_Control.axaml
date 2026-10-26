@@ -17,177 +17,76 @@
 	</UserControl.Resources>
 
 	<DockPanel>
-		<Grid ColumnDefinitions="*,*" DockPanel.Dock="Bottom">
+		<Border Classes="editorFooter" DockPanel.Dock="Bottom"><Grid ColumnDefinitions="*,*">
 			<StackPanel Grid.Column="0" Height="50" HorizontalAlignment="Left" Orientation="Horizontal">
 				<Button IsVisible="False" Margin="5" Click="Button_Refresh">Refresh</Button>
 			</StackPanel>
 			<StackPanel Grid.Column="1" Height="50" HorizontalAlignment="Right" Orientation="Horizontal">				
 				<Button Margin="5" Click="Button_LoadIngame">Load Ingame</Button>
 			</StackPanel>
-		</Grid>
+		</Grid></Border>
 
 
 		<TabControl>
 			<TabItem Header="Equipment">
+                <Grid Margin="12" ColumnDefinitions="330,6,*">
+                    <Grid.Styles>
+                        <Style Selector="Border.equipmentSection"><Setter Property="BorderBrush" Value="#555555"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="14"/><Setter Property="CornerRadius" Value="4"/></Style>
+                    </Grid.Styles>
+                    <DataGrid x:Name="EquipmentGridBasic" Grid.Column="0"
+                              ItemsSource="{Binding EquipmentList}" SelectedIndex="0"
+                              AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                              GridLinesVisibility="Horizontal" BorderBrush="#555555" BorderThickness="1">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Owner" Width="*" Binding="{Binding Character, Converter={StaticResource CharacterConverter}}"/>
+                            <DataGridTextColumn Header="Type" Width="*" Binding="{Binding Type, Converter={StaticResource EquipmentTypeConverter}}"/>
+                            <DataGridTextColumn Header="Name ID" Width="95" Binding="{Binding Name_id.Index}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch"
+                                  ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                                  Background="#444444"/>
+                    <ScrollViewer Grid.Column="2" Margin="14,0,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                        <ContentControl Content="{Binding #EquipmentGridBasic.SelectedItem}" HorizontalContentAlignment="Stretch" MinWidth="620">
+                            <ContentControl.ContentTemplate>
+                                <DataTemplate>
+                                    <StackPanel Spacing="12">
+                                        <Border Classes="equipmentSection"><StackPanel Spacing="12"><TextBlock Text="Ownership" FontSize="17" FontWeight="SemiBold"/><Grid ColumnDefinitions="*,*,*"><Border Grid.Column="0" Margin="0"><StackPanel Spacing="4"><TextBlock Text="Owner"/><ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #ThisControl.DataContext.CharacterOptions}" SelectedItem="{Binding Character, Converter={StaticResource CharacterConverter}, Mode=TwoWay}"/></StackPanel></Border><Border Grid.Column="1" Margin="12,0,0,0"><StackPanel Spacing="4"><TextBlock Text="Type"/><ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #ThisControl.DataContext.TypeOptions}" SelectedItem="{Binding Type, Converter={StaticResource EquipmentTypeConverter}, Mode=TwoWay}"/></StackPanel></Border><Border Grid.Column="2" Margin="12,0,0,0"><StackPanel Spacing="4"><TextBlock Text="Equipped To"/><ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #ThisControl.DataContext.CharacterOptions}" SelectedItem="{Binding CharacterEquipped, Converter={StaticResource CharacterConverter}, Mode=TwoWay}"/></StackPanel></Border></Grid></StackPanel></Border>
+                                        <Border Classes="equipmentSection"><StackPanel Spacing="12"><TextBlock Text="Identity &amp; Value" FontSize="17" FontWeight="SemiBold"/><Grid ColumnDefinitions="*,*,*"><Border Grid.Column="0" Margin="0"><StackPanel Spacing="4"><TextBlock Text="Name ID"/><TextBox Text="{Binding Name_id.Index, Mode=TwoWay}" /></StackPanel></Border><Border Grid.Column="1" Margin="12,0,0,0"><StackPanel Spacing="4"><TextBlock Text="Model ID"/><TextBox Text="{Binding Model_id.Index, Mode=TwoWay}" /></StackPanel></Border><Border Grid.Column="2" Margin="12,0,0,0"><StackPanel Spacing="4"><TextBlock Text="Sell Price"/><TextBox Text="{Binding SellPrice, Mode=OneWay}" IsReadOnly="True"/></StackPanel></Border></Grid></StackPanel></Border>
+                                        <Grid ColumnDefinitions="3*,2*">
+                                            <Border Grid.Column="0" Margin="0,0,6,0">
+                                                <Border Classes="equipmentSection"><StackPanel Spacing="12"><TextBlock Text="Combat" FontSize="17" FontWeight="SemiBold"/><StackPanel Spacing="4"><TextBlock Text="Damage Formula"/><ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding #ThisControl.DataContext.DamageFormulaOptions}" SelectedItem="{Binding Dmg_formula, Converter={StaticResource DamageFormulaConverter}, Mode=TwoWay}"/></StackPanel><Grid ColumnDefinitions="*,*"><Border Grid.Column="0" Margin="0"><StackPanel Spacing="4"><TextBlock Text="Power"/><TextBox Text="{Binding Power, Mode=TwoWay}" /></StackPanel></Border><Border Grid.Column="1" Margin="12,0,0,0"><StackPanel Spacing="4"><TextBlock Text="Crit Bonus"/><TextBox Text="{Binding Crit_bonus, Mode=TwoWay}" /></StackPanel></Border></Grid></StackPanel></Border>
+                                            </Border>
+                                            <Border Grid.Column="1" Margin="6,0,0,0">
+                                                <Border Classes="equipmentSection"><StackPanel Spacing="12"><TextBlock Text="Flags" FontSize="17" FontWeight="SemiBold"/><StackPanel Spacing="4"><CheckBox Content="Exists" IsChecked="{Binding Exists, Mode=TwoWay}"/><CheckBox Content="Is Hidden" IsChecked="{Binding FlagIsHidden, Mode=TwoWay}"/><CheckBox Content="Is Celestial" IsChecked="{Binding FlagIsCelestial, Mode=TwoWay}"/><CheckBox Content="Is Brotherhood" IsChecked="{Binding FlagIsBrotherhood, Mode=TwoWay}"/></StackPanel></StackPanel></Border>
+                                            </Border>
+                                        </Grid>
+                                        <Border Classes="equipmentSection"><StackPanel Spacing="12"><TextBlock Text="Abilities" FontSize="17" FontWeight="SemiBold"/><Grid ColumnDefinitions="Auto,90,*"><TextBlock Text="Slot Count" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBox Grid.Column="1" Text="{Binding Slot_count, Mode=TwoWay}"/></Grid>
+                                        <Grid ColumnDefinitions="60,100,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                            <TextBlock Text="Slot" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                            <TextBlock Grid.Column="1" Text="ID" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                            <TextBlock Grid.Column="2" Text="Name" FontWeight="SemiBold" Margin="12,0,0,6"/>
+                                            <TextBlock Grid.Row="1" Text="1" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Row="1" Grid.Column="1" Margin="0,3" Text="{Binding Ability1.Index, Mode=TwoWay}"/>
+                                            <TextBox Grid.Row="1" Grid.Column="2" Margin="12,3,0,3" Text="{Binding Ability1.Name, Mode=OneWay}" IsReadOnly="True"/>
+<TextBlock Grid.Row="2" Text="2" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Row="2" Grid.Column="1" Margin="0,3" Text="{Binding Ability2.Index, Mode=TwoWay}"/>
+                                            <TextBox Grid.Row="2" Grid.Column="2" Margin="12,3,0,3" Text="{Binding Ability2.Name, Mode=OneWay}" IsReadOnly="True"/>
+<TextBlock Grid.Row="3" Text="3" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Row="3" Grid.Column="1" Margin="0,3" Text="{Binding Ability3.Index, Mode=TwoWay}"/>
+                                            <TextBox Grid.Row="3" Grid.Column="2" Margin="12,3,0,3" Text="{Binding Ability3.Name, Mode=OneWay}" IsReadOnly="True"/>
+<TextBlock Grid.Row="4" Text="4" VerticalAlignment="Center"/>
+                                            <TextBox Grid.Row="4" Grid.Column="1" Margin="0,3" Text="{Binding Ability4.Index, Mode=TwoWay}"/>
+                                            <TextBox Grid.Row="4" Grid.Column="2" Margin="12,3,0,3" Text="{Binding Ability4.Name, Mode=OneWay}" IsReadOnly="True"/>
+                                        </Grid></StackPanel></Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ContentControl.ContentTemplate>
+                        </ContentControl>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
 
-				<TabControl Margin="10">
-
-					<!-- BASIC -->
-					<TabItem Header="Basic">
-						<DataGrid Name="EquipmentGridBasic"
-								  ItemsSource="{Binding EquipmentList}"
-								  GridLinesVisibility="All"
-								  BorderThickness="1"
-								  BorderBrush="Gray">
-
-							<DataGrid.Columns>
-
-								<DataGridTemplateColumn Header="Owner">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<ComboBox HorizontalAlignment="Stretch"
-													  SelectedItem="{Binding Character, Converter={StaticResource CharacterConverter}, Mode=TwoWay}"
-													  ItemsSource="{Binding #ThisControl.DataContext.CharacterOptions}"/>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-
-								<DataGridTemplateColumn Header="Type">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<ComboBox HorizontalAlignment="Stretch"
-													  SelectedItem="{Binding Type, Converter={StaticResource EquipmentTypeConverter}, Mode=TwoWay}"
-													  ItemsSource="{Binding #ThisControl.DataContext.TypeOptions}"/>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-
-								<DataGridTextColumn Header="Sell Price" Binding="{Binding SellPrice}" IsReadOnly="True"/>
-
-								<DataGridTextColumn Header="Name Id" Binding="{Binding Name_id.Index}"/>
-
-								<DataGridCheckBoxColumn Header="Exists" Binding="{Binding Exists}"/>
-								<DataGridCheckBoxColumn Header="Is Hidden" Binding="{Binding FlagIsHidden}" />
-																
-
-								<DataGridTemplateColumn Header="Equipped To">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<ComboBox HorizontalAlignment="Stretch"
-													  SelectedItem="{Binding CharacterEquipped, Converter={StaticResource CharacterConverter}, Mode=TwoWay}"
-													  ItemsSource="{Binding #ThisControl.DataContext.CharacterOptions}"/>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-
-							</DataGrid.Columns>
-						</DataGrid>
-					</TabItem>
-
-
-					<!-- STATS -->
-					<TabItem Header="Stats">
-						<DataGrid ItemsSource="{Binding EquipmentList}"
-								  GridLinesVisibility="All"
-								  BorderThickness="1"
-								  BorderBrush="Gray">
-
-							<DataGrid.Columns>
-
-								<DataGridTemplateColumn Header="Owner">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<ComboBox HorizontalAlignment="Stretch"
-													  SelectedItem="{Binding Character, Converter={StaticResource CharacterConverter}, Mode=TwoWay}"
-													  ItemsSource="{Binding #ThisControl.DataContext.CharacterOptions}"/>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-
-								<DataGridTemplateColumn Header="Type">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<ComboBox HorizontalAlignment="Stretch"
-													  SelectedItem="{Binding Type, Converter={StaticResource EquipmentTypeConverter}, Mode=TwoWay}"
-													  ItemsSource="{Binding #ThisControl.DataContext.TypeOptions}"/>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-
-								<DataGridTemplateColumn Header="Damage Formula">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<ComboBox HorizontalAlignment="Stretch"
-													  SelectedItem="{Binding Dmg_formula, Converter={StaticResource DamageFormulaConverter}, Mode=TwoWay}"
-													  ItemsSource="{Binding #ThisControl.DataContext.DamageFormulaOptions}"/>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-
-								<DataGridTextColumn Header="Power" Binding="{Binding Power}"/>
-								<DataGridTextColumn Header="Crit Bonus" Binding="{Binding Crit_bonus}"/>
-								<DataGridTextColumn Header="Slot Count" Binding="{Binding Slot_count}"/>
-
-								<DataGridCheckBoxColumn Header="is Celestial" Binding="{Binding FlagIsCelestial}" />
-								<DataGridCheckBoxColumn Header="is Brotherhood" Binding="{Binding FlagIsBrotherhood}" />
-
-								<DataGridTextColumn Header="Model Id" Binding="{Binding Model_id.Index}"/>
-
-							</DataGrid.Columns>
-						</DataGrid>
-					</TabItem>
-
-
-					<!-- ABILITIES -->
-					<TabItem Header="Abilities">
-						<DataGrid ItemsSource="{Binding EquipmentList}"
-								  GridLinesVisibility="All"
-								  BorderThickness="1"
-								  BorderBrush="Gray">
-
-							<DataGrid.Columns>
-
-								<DataGridTemplateColumn Header="Owner">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<ComboBox HorizontalAlignment="Stretch"
-													  SelectedItem="{Binding Character, Converter={StaticResource CharacterConverter}, Mode=TwoWay}"
-													  ItemsSource="{Binding #ThisControl.DataContext.CharacterOptions}"/>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-
-								<DataGridTemplateColumn Header="Type">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<ComboBox HorizontalAlignment="Stretch"
-													  SelectedItem="{Binding Type, Converter={StaticResource EquipmentTypeConverter}, Mode=TwoWay}"
-													  ItemsSource="{Binding #ThisControl.DataContext.TypeOptions}"/>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-
-								<DataGridTextColumn Header="Ability 1 ID" Binding="{Binding Ability1.Index}"/>
-								<DataGridTextColumn Header="Ability 1 Name" Binding="{Binding Ability1.Name}"/>
-
-								<DataGridTextColumn Header="Ability 2 ID" Binding="{Binding Ability2.Index}"/>
-								<DataGridTextColumn Header="Ability 2 Name" Binding="{Binding Ability2.Name}"/>
-
-								<DataGridTextColumn Header="Ability 3 ID" Binding="{Binding Ability3.Index}"/>
-								<DataGridTextColumn Header="Ability 3 Name" Binding="{Binding Ability3.Name}"/>
-
-								<DataGridTextColumn Header="Ability 4 ID" Binding="{Binding Ability4.Index}"/>
-								<DataGridTextColumn Header="Ability 4 Name" Binding="{Binding Ability4.Name}"/>
-
-							</DataGrid.Columns>
-
-						</DataGrid>
-					</TabItem>
-
-				</TabControl>
-
-			</TabItem>
-			
 			<TabItem Header="Inventory">
 				<ScrollViewer>
 					<StackPanel>
