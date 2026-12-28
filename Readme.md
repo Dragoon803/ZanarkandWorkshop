@@ -4,6 +4,9 @@
   <img src="ZanarkandWorkshop/Assets/ZanarkandWorkshop.png" alt="Zanarkand Workshop logo" width="560"/>
 </p>
 
+## Transparency  
+This project was developed using AI. It's base the FFXProjectEditor was not.
+
 ## Modern all-in-one toolkit for editing Final Fantasy X HD Remaster game data.
 No longer under active development. Open source and free for development by others.
 
