@@ -5,13 +5,11 @@
 </p>
 
 ## Modern all-in-one toolkit for editing Final Fantasy X HD Remaster game data.
-Zanarkand Workshop is under active development, with new tools, improved workflows, and ongoing enhancements. Originally based on osdanova/FFXProjectEditor v1.2, it has grown into a significantly expanded editor.
+No longer under active development. Open source and free for development by others.
+
+Originally based on osdanova/FFXProjectEditor v1.2, it has grown into a significantly expanded editor.
 
 Modify auto abilities, redesign monster battle AI, customize commands, adjust encounter formations, and more.
-
-This README describes **v0.5.0**, including the Monster Arena, Character Starting
-Data, Weapon & Armor, and Shop editors, expanded Auto Ability customization,
-and readable Battle Script editing.
 
 ## Features
 * Monster Editor
